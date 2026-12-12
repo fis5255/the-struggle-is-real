@@ -1,0 +1,8 @@
+{
+  "appId": "com.fis5255.struggle",
+  "appName": "Struggle",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always"
+  }
+}

@@ -1,0 +1,24 @@
+name: iOS build check (unsigned)
+
+# Manual run only. Proves the app compiles as an iOS project on a GitHub-hosted Mac.
+# It does not sign, upload or publish anything. No secrets are used.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run prepare:www
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: Build for the iOS simulator (no signing)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -sdk iphonesimulator -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build
