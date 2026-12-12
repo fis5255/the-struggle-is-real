@@ -117,6 +117,8 @@ function clean(d) {
   }
   if (typeof d.region === 'string' && (REGIONS[d.region] || d.region === 'OTHER')) out.region = d.region;
   if (d.seenWelcome === true) out.seenWelcome = true;
+  if (d.tipDismissed === true) out.tipDismissed = true;
+  if (typeof d.name === 'string' && d.name.trim()) out.name = d.name.trim().slice(0, 30);
   if (num(d.lastBackup)) out.lastBackup = d.lastBackup;
   return out;
 }
@@ -156,9 +158,12 @@ let current = 'today';
 let cleanup = null;
 let care = false; // show the gentle "support is here" note after worrying language
 let rendered = false;
+let editingJ = null; // id of the journal entry being edited
+let thanks = 0;      // mood just saved, so Today can say thank you once
 function go(tab) {
   if (cleanup) { cleanup(); cleanup = null; }
   current = tab; rendered = true;
+  if (tab !== 'journal') editingJ = null;
   const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : tab;
   document.querySelectorAll('.tabs button').forEach(b => {
     const on = b.dataset.tab === hl;
@@ -188,13 +193,20 @@ function viewWelcome() {
         <li><strong>Not therapy.</strong> Struggle is a self-help tool, not medical care or emergency help.</li>
         <li><strong>Help is always close.</strong> The orange <em>Need help now?</em> button at the top opens crisis lines and your safety plan from any screen.</li>
       </ul>
+      <label for="wName" class="muted">What should we call you? (optional, stays on this device)</label>
+      <input type="text" id="wName" maxlength="30" autocomplete="off">
       <div class="row" style="margin-top:14px">
         <button class="primary" id="start">Get started</button>
         <button id="wHelp">See where to get help</button>
       </div>
     </div>`;
-  $('#start').addEventListener('click', () => { db.seenWelcome = true; save(); go('today'); });
-  $('#wHelp').addEventListener('click', () => { db.seenWelcome = true; save(); go('help'); });
+  const finish = dest => {
+    const v = $('#wName').value.trim();
+    if (v) db.name = v.slice(0, 30);
+    db.seenWelcome = true; save(); go(dest);
+  };
+  $('#start').addEventListener('click', () => finish('today'));
+  $('#wHelp').addEventListener('click', () => finish('help'));
 }
 
 /* ---------- gentle notes ---------- */
@@ -215,6 +227,87 @@ function patternNote() {
   if (Date.now() - last[2].ts > 3 * 864e5) return '';
   return `<div class="banner">The last few check-ins have been hard, and that's real. Talking with someone you trust, or a professional, can help. <a href="#help" data-tab="help">See ways to get support</a>.</div>`;
 }
+/* Warmth, not pressure: no streaks, no guilt, no countdowns. */
+const IDEAS = [
+  'Drink a glass of water and notice how it feels.',
+  'Step outside for two minutes, even just to the doorway.',
+  'Send someone a simple "thinking of you."',
+  'Unclench your jaw and drop your shoulders. Do it now.',
+  'Do one small task you have been putting off, for just five minutes.',
+  'Listen to one song all the way through.',
+  'Find three things around you that you like the look of.',
+  'Eat something, even a small snack. Minds work better when fed.',
+  'Write one sentence about how today is going.',
+  'Stretch your arms overhead and take three slow breaths.',
+  'Tidy one tiny spot: a desk corner, a shelf, a drawer.',
+  'Talk to yourself the way you would talk to a friend.',
+  'Look at the sky for a minute.',
+  'If you can, go to bed a little earlier tonight.',
+];
+function greeting() {
+  const h = new Date().getHours();
+  const p = h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  return esc(p + (db.name ? ', ' + db.name : ''));
+}
+function ideaCard() {
+  const i = Math.floor(Date.now() / 864e5) % IDEAS.length;
+  return `<div class="card"><h3>A gentle idea for today</h3><p>${esc(IDEAS[i])}</p></div>`;
+}
+function daysShown() {
+  const keys = new Set(db.moods.map(m => dayKey(new Date(m.ts))));
+  let n = 0;
+  for (let i = 0; i < 14; i++) { const d = new Date(); d.setDate(d.getDate() - i); if (keys.has(dayKey(d))) n++; }
+  return n ? `<p class="muted">You showed up on ${n} of the last 14 days. Every one counts.</p>` : '';
+}
+function thanksCard() {
+  const m = thanks; thanks = 0;
+  if (!m) {
+    const times = db.moods.map(x => x.ts).concat(db.journal.map(x => x.ts));
+    if (times.length && Date.now() - Math.max(...times) > 3 * 864e5) {
+      return '<div class="card warm"><p><strong>Welcome back.</strong> No pressure and nothing to catch up on. Glad you are here.</p></div>';
+    }
+    return '';
+  }
+  if (m <= 2) {
+    const hs = (db.helps || []).slice(0, 3);
+    return `<div class="card warm"><p><strong>Thank you for checking in.</strong> Hard days count too, and you showed up for yourself.</p>
+      ${hs.length ? `<p class="muted">Something that has helped before: ${hs.map(esc).join(', ')}.</p>` : ''}
+      <div class="row"><a class="btn primary" href="#cope" data-tab="cope">Try a short exercise</a>
+      <a class="btn" href="#help" data-tab="help">Support options</a></div></div>`;
+  }
+  if (m === 3) return '<div class="card warm"><p><strong>Thanks for checking in.</strong> Steady is a fine place to be.</p></div>';
+  return `<div class="card warm"><p><strong>Glad to hear it.</strong> Noticing the good days helps on the harder ones.</p>
+    <a class="btn" href="#journal" data-tab="journal">Write down what went well</a></div>`;
+}
+function installTip() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const installed = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (db.tipDismissed || !ios || installed) return '';
+  return `<div class="banner"><p><strong>Keep your entries safer.</strong> In Safari, tap the Share button, then <strong>Add to Home Screen</strong>. Safari can erase data from websites you only visit now and then, but not from installed apps.</p>
+    <button data-tip>Got it</button></div>`;
+}
+function weekCard() {
+  const now = Date.now(), wk = 7 * 864e5;
+  const cur = db.moods.filter(m => m.ts > now - wk);
+  const prev = db.moods.filter(m => m.ts <= now - wk && m.ts > now - 2 * wk);
+  if (cur.length < 3) return '';
+  const avg = a => a.reduce((x, m) => x + m.mood, 0) / a.length;
+  const a = avg(cur);
+  const fc = {};
+  cur.forEach(m => m.feelings.forEach(f => { fc[f] = (fc[f] || 0) + 1; }));
+  const top = Object.entries(fc).sort((x, y) => y[1] - x[1])[0];
+  let cmp = '';
+  if (prev.length >= 3) {
+    const d = a - avg(prev);
+    cmp = Math.abs(d) < 0.3 ? ' That is about the same as the week before.'
+      : d > 0 ? ' That is a little higher than the week before.' : ' That is a little lower than the week before.';
+    cmp += ' Weeks vary, and both are okay.';
+  }
+  return `<div class="card"><h3>Your week</h3>
+    <p>You checked in <strong>${cur.length}</strong> times. Your average mood was <strong>${a.toFixed(1)}</strong> out of 5.${cmp}</p>
+    ${top ? `<p class="muted">The feeling you mentioned most: ${esc(top[0])}.</p>` : ''}
+    <p class="muted">Showing up for yourself counts, whatever the numbers say.</p></div>`;
+}
 function backupNote() {
   const n = db.moods.length + db.journal.length;
   const stale = !db.lastBackup || Date.now() - db.lastBackup > 14 * 864e5;
@@ -227,8 +320,9 @@ function viewToday() {
   let mood = 0;
   const feelings = new Set();
   view.innerHTML = `
+    <p class="greet">${greeting()}</p>
     <h2>How are you doing?</h2>
-    ${careBanner()}${patternNote()}${backupNote()}
+    ${thanksCard()}${careBanner()}${patternNote()}${installTip()}${backupNote()}
     <div class="card">
       <div class="moods" role="group" aria-label="Mood">
         ${MOODS.map(m => `<button data-v="${m.v}" aria-pressed="false"><span class="e" aria-hidden="true">${m.e}</span>${m.l}</button>`).join('')}
@@ -242,8 +336,9 @@ function viewToday() {
       <div class="row" style="margin-top:12px"><button class="primary" id="saveMood">Save check-in</button></div>
       <p id="moodMsg" class="muted" role="status"></p>
     </div>
-    <div class="card"><h3>Last 14 days</h3>${chart()}</div>
-    ${insights()}
+    ${ideaCard()}
+    <div class="card"><h3>Last 14 days</h3>${chart()}${daysShown()}</div>
+    ${weekCard()}${insights()}
     <div class="card"><h3>Recent check-ins</h3>${recentMoods()}</div>`;
   wireLinks();
   view.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => {
@@ -267,6 +362,7 @@ function viewToday() {
     const note = $('#note').value.trim();
     db.moods.push({ id: uid(), ts: Date.now(), mood, feelings: [...feelings], note });
     if (CRISIS_RE.test(note)) care = true;
+    thanks = mood;
     if (save()) viewToday();
   });
 }
@@ -323,6 +419,19 @@ document.addEventListener('click', e => {
     care = false;
     go(a === 'dismiss' ? current : a === 'plan' ? 'plan' : 'help');
   }
+  if (e.target.closest('[data-tip]')) { db.tipDismissed = true; if (save()) go(current); }
+  const ej = e.target.closest('[data-edit-j]');
+  if (ej) { editingJ = ej.dataset.editJ; viewJournal(); }
+  if (e.target.closest('[data-cancel-j]')) { editingJ = null; viewJournal(); }
+  const sj = e.target.closest('[data-save-j]');
+  if (sj) {
+    const t = ($('#ej').value || '').trim();
+    if (!t) { alert('An entry cannot be empty. Use Delete to remove it.'); return; }
+    const j = db.journal.find(x => x.id === sj.dataset.saveJ);
+    if (j) { j.text = t.slice(0, 10000); if (CRISIS_RE.test(t)) care = true; }
+    editingJ = null;
+    if (save()) viewJournal();
+  }
 });
 
 /* ---------- Journal ---------- */
@@ -344,8 +453,11 @@ function viewJournal() {
     <div class="card"><h3>Past entries</h3>
       ${db.journal.length ? db.journal.slice().reverse().map(j => `
         <div class="entry"><div class="meta">${fmt(j.ts)}${j.prompt ? ' · ' + esc(j.prompt) : ''}</div>
-        <p>${esc(j.text)}</p>
-        <button class="danger" data-del-j="${j.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Delete</button></div>`).join('')
+        ${editingJ === j.id ? `<textarea id="ej" maxlength="10000" style="min-height:120px">${esc(j.text)}</textarea>
+          <div class="row" style="margin-top:8px"><button class="primary" data-save-j="${j.id}">Save</button><button data-cancel-j>Cancel</button></div>`
+        : `<p>${esc(j.text)}</p>
+        <div class="row"><button data-edit-j="${j.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Edit</button>
+        <button class="danger" data-del-j="${j.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Delete</button></div>`}</div>`).join('')
         : '<p class="muted">Nothing here yet.</p>'}
     </div>`;
   $('#newPrompt').addEventListener('click', () => {
@@ -623,6 +735,13 @@ const EXERCISES = [
     'Do the same with your hands, then your legs. Notice the heaviness after you let go.',
     'Breathe in for 4 and out for 6. Do this a few times.',
     'Let the bed hold your weight. You do not need to try to sleep. Resting is enough.'] },
+  { id: 'good', t: 'Three small good things', d: 'A gentle way to notice what is okay, even on a hard day.', s: [
+    'Take a slow breath. You are not looking for big things. Small is fine.',
+    'Think of one thing from today that was okay. A warm drink, a kind word, a moment of quiet, or simply getting through.',
+    'Think of a second one. If nothing comes, think of something that did not go wrong.',
+    'Think of a third. It can be as small as a comfortable chair or the sound of rain.',
+    'Pick the one that felt best. Hold it in mind for a moment, and notice how your body feels.',
+    'Consider writing it in your journal so you can find it on harder days.'] },
 ];
 function exercisesCard() {
   return `<div class="card"><h3>Guided exercises</h3>
@@ -777,6 +896,15 @@ function moreCards() {
       <div class="row" style="margin-top:10px"><button id="lockOn">Turn on lock</button></div>
       <p id="lockMsg" class="muted" role="status"></p>`;
   return `
+    <div class="card"><h3>About you</h3>
+      <label for="pName" class="muted">What should we call you? (optional, stays on this device)</label>
+      <input type="text" id="pName" maxlength="30" autocomplete="off" value="${esc(db.name || '')}">
+      <div class="row" style="margin-top:10px"><button id="saveName">Save name</button></div>
+      <p id="nameMsg" class="muted" role="status"></p></div>
+    <div class="card"><h3>Share Struggle</h3>
+      <p class="muted">Know someone who might find a private mood tracker useful? Sharing sends only a link. None of your entries.</p>
+      <button id="share">Share a link</button>
+      <p id="shareMsg" class="muted" role="status"></p></div>
     <div class="card"><h3>Display</h3>
       <label for="pText" class="muted">Text size</label>
       <select id="pText">
@@ -806,6 +934,20 @@ function wireMore() {
   $('#pContrast').addEventListener('change', e => setPref('contrast', e.target.checked));
   $('#pExit').addEventListener('change', e => setPref('quickExit', e.target.checked));
   $('#toSummary').addEventListener('click', () => go('summary'));
+  $('#saveName').addEventListener('click', () => {
+    const v = $('#pName').value.trim().slice(0, 30);
+    if (v) db.name = v; else delete db.name;
+    if (save()) $('#nameMsg').textContent = v ? 'Saved. Nice to meet you, ' + v + '.' : 'Name removed.';
+  });
+  $('#share').addEventListener('click', async () => {
+    const url = location.origin + location.pathname.replace(/[^/]*$/, '');
+    const data = { title: 'Struggle', text: 'A private mood tracker and coping toolkit. Nothing leaves your phone.', url };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(url);
+      $('#shareMsg').textContent = 'Link copied.';
+    } catch (e) { if (e && e.name !== 'AbortError') $('#shareMsg').textContent = 'Could not share. The link is ' + url; }
+  });
   const on = $('#lockOn');
   if (on) on.addEventListener('click', async () => {
     const a = $('#newPin').value, b = $('#newPin2').value, m = $('#lockMsg');

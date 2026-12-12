@@ -26,6 +26,14 @@ body{margin:0;background:var(--bg);color:var(--ink);
 }
 body{min-height:100vh}
 .top h1{margin:0;font-size:1.5rem;letter-spacing:.02em}
+.greet{margin:6px 0 0;color:var(--muted);font-size:1.05rem}
+.card.warm{border-left:5px solid var(--accent);animation:rise .35s ease both}
+.card{animation:rise .3s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.card,.card.warm{animation:none}}
+html[data-motion=reduce] .card,html[data-motion=reduce] .card.warm{animation:none}
+.moods button{transition:transform .12s ease,background-color .12s ease}
+.moods button:active{transform:scale(.96)}
 .help-btn{background:var(--warm);color:#fff;text-decoration:none;padding:8px 14px;
   border-radius:999px;font-weight:600;font-size:.9rem}
 main{max-width:640px;margin:0 auto;padding:4px 18px 24px;outline:none}
