@@ -1,7 +1,7 @@
 {
   "name": "Struggle",
   "short_name": "Struggle",
-  "description": "A private mood tracker, journal and coping toolkit.",
+  "description": "A private place for hard days: check in, let things out, find calm, and reach help fast.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -21,7 +21,11 @@ const PROMPTS = [
 ];
 
 /* Crisis lines by region. Buttons are [label, href, isPrimary].
-   IMPORTANT: confirm every number against the organisation's own website before release. */
+   Checked against each organisation's own website on 2026-12-11: US 988, Crisis Text Line (US),
+   Veterans Crisis Line, Canada 988, Samaritans (UK and Ireland), Shout, Lifeline and Suicide Call Back
+   Service (Australia), 1737 (NZ). Removed because they could not be confirmed: Canada 741741 (the
+   official page lists a different Canadian number) and Ireland's 50808 text service.
+   Re-check every number before each release. */
 const REGIONS = {
   US: { name: 'United States', emergency: '911', lines: [
     { t: '988 Suicide & Crisis Lifeline', n: 'Free, 24/7. Call or text 988.', b: [['Call 988', 'tel:988', 1], ['Text 988', 'sms:988']] },
@@ -29,8 +33,8 @@ const REGIONS = {
     { t: 'Veterans Crisis Line', n: 'Dial 988, then press 1. Or text 838255.', b: [['Text 838255', 'sms:838255']] },
   ] },
   CA: { name: 'Canada', emergency: '911', lines: [
-    { t: '988 Suicide Crisis Helpline', n: 'Free, 24/7. Call or text 988.', b: [['Call 988', 'tel:988', 1], ['Text 988', 'sms:988']] },
-    { t: 'Crisis Text Line', n: 'Text HOME to 741741, 24/7.', b: [['Text 741741', 'sms:741741?&body=HOME']] },
+    { t: '988 Suicide Crisis Helpline', n: '24/7. Call or text 988.', b: [['Call 988', 'tel:988', 1], ['Text 988', 'sms:988']] },
+    { t: 'Kids Help Phone', n: 'For young people. Text 686868. Check kidshelpphone.ca for the current keyword.', b: [['Text 686868', 'sms:686868']] },
   ] },
   GB: { name: 'United Kingdom', emergency: '999', lines: [
     { t: 'Samaritans', n: 'Free, 24/7. Call 116 123.', b: [['Call 116 123', 'tel:116123', 1]] },
@@ -38,14 +42,13 @@ const REGIONS = {
   ] },
   IE: { name: 'Ireland', emergency: '112 or 999', lines: [
     { t: 'Samaritans', n: 'Free, 24/7. Call 116 123.', b: [['Call 116 123', 'tel:116123', 1]] },
-    { t: '50808 text service', n: 'Free, 24/7 text support. Text HELLO to 50808.', b: [['Text 50808', 'sms:50808?&body=HELLO']] },
   ] },
   AU: { name: 'Australia', emergency: '000', lines: [
     { t: 'Lifeline', n: '24/7. Call 13 11 14, or text 0477 13 11 14.', b: [['Call 13 11 14', 'tel:131114', 1], ['Text', 'sms:0477131114']] },
     { t: 'Suicide Call Back Service', n: 'Free counselling by phone, 24/7. Call 1300 659 467.', b: [['Call', 'tel:1300659467']] },
   ] },
   NZ: { name: 'New Zealand', emergency: '111', lines: [
-    { t: '1737, Need to talk?', n: 'Free call or text 1737, 24/7.', b: [['Call 1737', 'tel:1737', 1], ['Text 1737', 'sms:1737']] },
+    { t: '1737', n: 'Free call or text 1737, 24/7. Brief emotional support with trained counsellors.', b: [['Call 1737', 'tel:1737', 1], ['Text 1737', 'sms:1737']] },
   ] },
 };
 
@@ -164,14 +167,15 @@ function go(tab) {
   if (cleanup) { cleanup(); cleanup = null; }
   current = tab; rendered = true;
   if (tab !== 'journal') editingJ = null;
-  const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : tab;
+  if (tab !== 'talk') convo.a = [];
+  const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : (tab === 'vent' || tab === 'talk') ? 'cope' : tab;
   document.querySelectorAll('.tabs button').forEach(b => {
     const on = b.dataset.tab === hl;
     b.classList.toggle('on', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (!db.seenWelcome && tab === 'today') viewWelcome();
-  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, summary: viewSummary, more: viewMore }[tab] || viewToday)();
+  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, summary: viewSummary, vent: viewVent, talk: viewTalk, more: viewMore }[tab] || viewToday)();
   window.scrollTo(0, 0);
   view.focus({ preventScroll: true });
 }
@@ -187,6 +191,7 @@ function viewWelcome() {
   view.innerHTML = `
     <h2>Welcome to Struggle</h2>
     <div class="card">
+      <p style="font-size:1.2rem;line-height:1.4"><strong>Struggling is human. You don't have to do it alone.</strong></p>
       <p>A quiet place to check in with yourself, write things down, and find ways to feel a little steadier.</p>
       <ul class="plain">
         <li><strong>Private.</strong> Everything stays on this device. No account, no uploads.</li>
@@ -443,6 +448,7 @@ function viewJournal() {
     <div class="card">
       <p class="muted" id="promptText">${esc(prompt)}</p>
       <label for="jtext" class="muted">Write freely. It stays on this device.</label>
+      <p class="muted" style="margin:4px 0 8px">Tip: tap the microphone on your keyboard to speak instead of typing.</p>
       <textarea id="jtext" style="min-height:160px" maxlength="10000"></textarea>
       <div class="row" style="margin-top:12px">
         <button class="primary" id="saveJ">Save entry</button>
@@ -476,11 +482,17 @@ function viewJournal() {
 function viewCope() {
   view.innerHTML = `
     <h2>Coping tools</h2>
+    ${letOutCard()}
     ${helpsCard()}
     ${exercisesCard()}
     <div class="card">
-      <h3>Slow breathing</h3>
-      <p class="muted">In for 4, hold for 2, out for 6. A longer out-breath helps the body settle.</p>
+      <h3>Guided breathing</h3>
+      <label for="bPattern" class="muted">Pattern</label>
+      <select id="bPattern">
+        <option value="calm">Calming: in 4, hold 2, out 6</option>
+        <option value="box">Box: in 4, hold 4, out 4, hold 4</option>
+      </select>
+      <p class="muted" id="bDesc">A longer out-breath helps the body settle. Stop any time, and breathe normally if you feel dizzy.</p>
       <div class="breath-wrap"><div class="breath" id="breath" aria-hidden="true"><span id="bLabel">Ready</span></div></div>
       <p id="bLive" class="muted" role="status" style="text-align:center"></p>
       <div class="row" style="justify-content:center"><button class="primary" id="bToggle">Start</button></div>
@@ -521,14 +533,18 @@ function viewCope() {
   view.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => viewExercise(b.dataset.ex)));
   let timer = null, running = false;
   const el = $('#breath'), label = $('#bLabel'), live = $('#bLive'), btn = $('#bToggle');
-  const steps = [['in', 'Breathe in', 4000], ['hold', 'Hold', 2000], ['out', 'Breathe out', 6000]];
+  const PATTERNS = {
+    calm: [['in', 'Breathe in', 4000], ['hold', 'Hold', 2000], ['out', 'Breathe out', 6000]],
+    box: [['in', 'Breathe in', 4000], ['hold', 'Hold', 4000], ['out', 'Breathe out', 4000], ['rest', 'Hold', 4000]],
+  };
+  let steps = PATTERNS.calm;
   function stop() {
     running = false; clearTimeout(timer);
     el.className = 'breath'; label.textContent = 'Ready'; live.textContent = ''; btn.textContent = 'Start';
   }
   function run(i) {
     if (!running) return;
-    const [cls, text, ms] = steps[i % 3];
+    const [cls, text, ms] = steps[i % steps.length];
     el.className = 'breath ' + cls; label.textContent = text; live.textContent = text;
     timer = setTimeout(() => run(i + 1), ms);
   }
@@ -536,6 +552,11 @@ function viewCope() {
     if (running) { stop(); return; }
     running = true; btn.textContent = 'Stop'; run(0);
   });
+  $('#bPattern').addEventListener('change', e => { stop(); steps = PATTERNS[e.target.value] || PATTERNS.calm; });
+  view.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mode) ventMode = b.dataset.mode;
+    go(b.dataset.go);
+  }));
   cleanup = stop;
 }
 
@@ -581,9 +602,9 @@ function viewHelp() {
     <div class="card"><div class="resource"><div><h3>Warmlines</h3>
       <p class="muted">Free peer-support phone lines for when you need to talk but are not in crisis.</p></div>
       <a class="btn" href="https://warmline.org" target="_blank" rel="noopener noreferrer">Find a warmline</a></div></div>
-    <div class="card"><div class="resource"><div><h3>Peer support groups</h3>
-      <p class="muted">Find free online and local groups through Mental Health America.</p></div>
-      <a class="btn" href="https://mhanational.org/find-support-groups" target="_blank" rel="noopener noreferrer">Find a group</a></div></div>` : ''}
+    <div class="card"><div class="resource"><div><h3>Finding support groups</h3>
+      <p class="muted">Mental Health America's guide to finding help, including how to find support groups.</p></div>
+      <a class="btn" href="https://mhanational.org/find-support-groups" target="_blank" rel="noopener noreferrer">Open guide</a></div></div>` : ''}
     <div class="card"><div class="resource"><div><h3>7 Cups</h3>
       <p class="muted">Free chat with trained volunteer listeners. Not for crises.</p></div>
       <a class="btn" href="https://www.7cups.com" target="_blank" rel="noopener noreferrer">Open 7 Cups</a></div></div>
@@ -742,6 +763,37 @@ const EXERCISES = [
     'Think of a third. It can be as small as a comfortable chair or the sound of rain.',
     'Pick the one that felt best. Hold it in mind for a moment, and notice how your body feels.',
     'Consider writing it in your journal so you can find it on harder days.'] },
+  { id: 'name', t: 'Name it to tame it', d: 'Putting a word to a feeling can soften it.', s: [
+    'Pause and take one slow breath.',
+    'Ask yourself: what am I feeling right now? Try to find the most exact word. Anxious, hurt, embarrassed, disappointed, overwhelmed?',
+    'Say it quietly to yourself: "I am feeling ___." You do not have to fix it, only name it.',
+    'Notice where it sits in your body, and how strong it is from 1 to 10.',
+    'Remind yourself: "Feelings come and go. This one is allowed to be here."',
+    'Take one more slow breath. Is it any different, even slightly?'] },
+  { id: 'park', t: 'Park your worries', d: 'Give a worry a place to wait so you can set it down.', s: [
+    'Write the worry in one sentence, on paper or in your journal.',
+    'Ask: is there something I can do about this in the next hour? If yes, pick one small step.',
+    'If there is nothing to do now, choose a time later to think about it, such as 6 pm tomorrow, and write that down.',
+    'Tell yourself: "I have given this a place. I can come back to it then."',
+    'Now turn your attention to something in front of you. Describe it to yourself in detail.'] },
+  { id: 'shake', t: 'Shake it out', d: 'One minute of movement to release tension. Skip anything that hurts.', s: [
+    'Stand up if you can. Let your arms hang loose.',
+    'Shake your hands and arms for about 15 seconds, as if shaking off water.',
+    'Shake out one leg, then the other. Let your shoulders bounce.',
+    'Roll your shoulders back three times, then forward three times.',
+    'Stand still. Feel your feet on the floor and take a slow breath. Notice how your body feels now.'] },
+  { id: 'senses', t: 'Soothe your senses', d: 'Comfort yourself through one sense.', s: [
+    'Choose one sense to comfort: sight, sound, touch, smell or taste.',
+    'Sight: a photo, a plant or the sky. Sound: a calming song or rain. Touch: something soft or warm. Smell: a favourite scent or tea. Taste: a slow sip of something warm.',
+    'Give it your full attention for one minute. Notice details you usually miss.',
+    'If your mind drifts, gently bring it back. That is normal.',
+    'Notice whether anything has softened, even a tiny bit.'] },
+  { id: 'minute', t: 'One mindful minute', d: 'A short pause with your breath.', s: [
+    'Sit comfortably and let your hands rest. Close your eyes or look softly at one spot.',
+    'Notice your breath without changing it. Where do you feel it most: nose, chest or belly?',
+    'Your mind will wander. When you notice, quietly say "thinking" and come back to the breath.',
+    'Keep going for about a minute. There is no way to do this wrong.',
+    'Open your eyes slowly and notice the room around you.'] },
 ];
 function exercisesCard() {
   return `<div class="card"><h3>Guided exercises</h3>
@@ -796,6 +848,120 @@ function insights() {
     ${feel.length ? `<p><strong>Average mood when you mention a feeling</strong></p><ul class="plain">${feel.map(row).join('')}</ul>` : ''}
     ${times.length >= 2 ? `<p><strong>By time of day</strong></p><ul class="plain">${times.map(row).join('')}</ul>` : ''}
   </div>`;
+}
+
+/* ---------- Places to let it out ---------- */
+function letOutCard() {
+  return `<div class="card"><h3>Let it out</h3>
+    <p class="muted">Private places to get things off your chest. Nothing is saved unless you choose.</p>
+    <div class="row"><button class="primary" data-go="vent" data-mode="vent">Vent and release</button>
+    <button data-go="vent" data-mode="letter">Unsent letter</button>
+    <button data-go="talk">Talk it through</button></div></div>`;
+}
+function reducedMotion() {
+  return document.documentElement.getAttribute('data-motion') === 'reduce' ||
+    (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+let ventMode = 'vent';
+function viewVent() {
+  const letter = ventMode === 'letter';
+  view.innerHTML = `
+    <h2>${letter ? 'Unsent letter' : 'Vent and release'}</h2>
+    <p class="muted">${letter
+      ? 'Write to someone, or to yourself, the things you cannot or should not send. Nothing is sent to anyone.'
+      : 'Say it all, as messy or angry as you like. Nothing here is judged, and nothing is saved unless you choose.'}</p>
+    <div class="tags" role="group" aria-label="Mode">
+      <button data-vm="vent" aria-pressed="${!letter}">Vent</button>
+      <button data-vm="letter" aria-pressed="${letter}">Unsent letter</button>
+    </div>
+    ${careBanner()}
+    <div class="card">
+      <label for="vtext" class="muted">${letter ? 'Dear …' : 'What do you need to get out?'}</label>
+      <textarea id="vtext" maxlength="10000" style="min-height:200px" autocomplete="off"></textarea>
+      <p class="muted">Tip: tap the microphone on your keyboard to speak instead of typing.</p>
+      <div class="row"><button class="primary" id="vRelease">Release it</button>
+      <button id="vKeep">Keep in my journal</button></div>
+      <p id="vMsg" class="muted" role="status"></p>
+    </div>`;
+  $('#vtext').focus({ preventScroll: true });
+  view.querySelectorAll('[data-vm]').forEach(b => b.addEventListener('click', () => {
+    const keep = $('#vtext').value;
+    ventMode = b.dataset.vm; viewVent(); $('#vtext').value = keep;
+  }));
+  $('#vRelease').addEventListener('click', () => {
+    const ta = $('#vtext'), t = ta.value;
+    if (!t.trim()) { $('#vMsg').textContent = 'Write something first.'; return; }
+    const hit = CRISIS_RE.test(t);
+    const done = () => {
+      if (hit) { care = true; viewVent(); return; }
+      ta.value = ''; ta.classList.remove('fade');
+      $('#vMsg').textContent = 'Released. It is gone from this screen, and it was never saved. Take a slow breath.';
+    };
+    if (reducedMotion()) done(); else { ta.classList.add('fade'); setTimeout(done, 750); }
+  });
+  $('#vKeep').addEventListener('click', () => {
+    const t = $('#vtext').value.trim();
+    if (!t) { $('#vMsg').textContent = 'Write something first.'; return; }
+    db.journal.push({ id: uid(), ts: Date.now(), prompt: letter ? 'Unsent letter' : 'Vent', text: t.slice(0, 10000) });
+    if (CRISIS_RE.test(t)) care = true;
+    if (!save()) return;
+    if (care) { viewVent(); return; }
+    $('#vtext').value = '';
+    $('#vMsg').textContent = 'Saved to your journal.';
+  });
+}
+
+/* ---------- Talk it through: a scripted, private reflection (not a person, not an AI) ---------- */
+const TALK_Q = [
+  'What is on your mind right now?',
+  'How is it feeling? A word or two is fine.',
+  'What feels hardest about it?',
+  'If a friend told you this, what would you say to them?',
+  'What is one small thing that might help in the next hour?',
+];
+const convo = { a: [] };
+function viewTalk() {
+  const i = convo.a.length, done = i >= TALK_Q.length;
+  const bubbles = TALK_Q.slice(0, done ? TALK_Q.length : i + 1).map((q, k) =>
+    `<div class="bubble bot">${esc(q)}</div>` +
+    (k < convo.a.length ? `<div class="bubble me">${convo.a[k] ? esc(convo.a[k]) : '<em>skipped</em>'}</div>` : '')).join('');
+  view.innerHTML = `
+    <h2>Talk it through</h2>
+    <p class="muted">A guided reflection, like a gentle conversation with yourself. It is not a person or an AI, and nothing is sent anywhere.</p>
+    ${done ? careBanner() : ''}
+    <div class="chat" aria-live="polite">${bubbles}${done ? '<div class="bubble bot">Thank you for talking it through. You did something kind for yourself.</div>' : ''}</div>
+    ${done ? `<div class="row"><button class="primary" id="tSave">Save to my journal</button>
+        <button id="tRelease">Let it go</button><button id="tNew">Start over</button></div>
+        <p id="tMsg" class="muted" role="status"></p>`
+      : `<label for="tin" class="muted">Your answer</label>
+        <textarea id="tin" maxlength="1000" style="min-height:90px"></textarea>
+        <p class="muted">Tip: tap the microphone on your keyboard to speak.</p>
+        <div class="row"><button class="primary" id="tSend">Send</button><button id="tSkip">Skip</button><button id="tStop">Stop</button></div>`}`;
+  const next = text => {
+    convo.a.push(text);
+    if (text && CRISIS_RE.test(text)) care = true;
+    viewTalk();
+  };
+  if (done) {
+    $('#tSave').addEventListener('click', () => {
+      const text = TALK_Q.map((q, k) => (convo.a[k] ? q + '\n' + convo.a[k] : '')).filter(Boolean).join('\n\n');
+      if (!text) { $('#tMsg').textContent = 'There is nothing to save yet.'; return; }
+      db.journal.push({ id: uid(), ts: Date.now(), prompt: 'Talk it through', text });
+      convo.a = [];
+      if (save()) go('journal');
+    });
+    $('#tRelease').addEventListener('click', () => { convo.a = []; go('cope'); });
+    $('#tNew').addEventListener('click', () => { convo.a = []; viewTalk(); });
+  } else {
+    $('#tSend').addEventListener('click', () => {
+      const t = $('#tin').value.trim();
+      if (!t) { return; }
+      next(t);
+    });
+    $('#tSkip').addEventListener('click', () => next(''));
+    $('#tStop').addEventListener('click', () => { convo.a = []; go('cope'); });
+    $('#tin').focus({ preventScroll: true });
+  }
 }
 
 /* ---------- Display preferences ---------- */
@@ -896,6 +1062,9 @@ function moreCards() {
       <div class="row" style="margin-top:10px"><button id="lockOn">Turn on lock</button></div>
       <p id="lockMsg" class="muted" role="status"></p>`;
   return `
+    <div class="card"><h3>Why "Struggle"?</h3>
+      <p>Because struggling is not failing. It is part of being human, and saying so out loud is often the first step through it.</p>
+      <p class="muted">This app is here to keep you company on the hard days: somewhere private to check in, let things out, and find a next small step. It never replaces people, and it will always point you toward them when you need more.</p></div>
     <div class="card"><h3>About you</h3>
       <label for="pName" class="muted">What should we call you? (optional, stays on this device)</label>
       <input type="text" id="pName" maxlength="30" autocomplete="off" value="${esc(db.name || '')}">
