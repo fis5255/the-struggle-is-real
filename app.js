@@ -243,6 +243,7 @@ function viewToday() {
       <p id="moodMsg" class="muted" role="status"></p>
     </div>
     <div class="card"><h3>Last 14 days</h3>${chart()}</div>
+    ${insights()}
     <div class="card"><h3>Recent check-ins</h3>${recentMoods()}</div>`;
   wireLinks();
   view.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => {
@@ -364,6 +365,7 @@ function viewCope() {
   view.innerHTML = `
     <h2>Coping tools</h2>
     ${helpsCard()}
+    ${exercisesCard()}
     <div class="card">
       <h3>Slow breathing</h3>
       <p class="muted">In for 4, hold for 2, out for 6. A longer out-breath helps the body settle.</p>
@@ -404,6 +406,7 @@ function viewCope() {
     if (!db.helps.length) delete db.helps;
     if (save()) viewCope();
   }));
+  view.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => viewExercise(b.dataset.ex)));
   let timer = null, running = false;
   const el = $('#breath'), label = $('#bLabel'), live = $('#bLive'), btn = $('#bToggle');
   const steps = [['in', 'Breathe in', 4000], ['hold', 'Hold', 2000], ['out', 'Breathe out', 6000]];
@@ -587,6 +590,93 @@ function helpsCard() {
     <label for="hAdd" class="muted">Add your own</label>
     <input type="text" id="hAdd" maxlength="100">
     <div class="row" style="margin-top:10px"><button class="primary" id="hAddBtn">Add</button></div></div>`;
+}
+
+/* ---------- Guided exercises ---------- */
+const EXERCISES = [
+  { id: 'body', t: 'Body scan', d: 'About 3 minutes. Notice each part of your body without trying to change it.', s: [
+    'Find a position that feels okay, sitting or lying down. Let your eyes soften or close.',
+    'Take one slow breath. Bring your attention to your feet. Notice anything there: warmth, pressure, tingling, or nothing at all.',
+    'Move your attention up to your legs. Just notice. There is nothing you need to fix.',
+    'Notice your belly and chest. Feel them move with your breath.',
+    'Notice your hands, arms and shoulders. If they are tight, let them drop a little on the next breath out.',
+    'Notice your face and jaw. Soften your forehead and unclench your teeth.',
+    'Take one more slow breath. When you are ready, look around the room and come back.'] },
+  { id: 'wave', t: 'Ride the wave', d: 'For a strong urge or feeling. Feelings rise, peak and fall.', s: [
+    'Pause. You do not have to act on this urge right now.',
+    'Name it. For example: "I feel the urge to…" or "I feel anxious."',
+    'Notice where you feel it in your body. Chest, stomach, hands, throat?',
+    'Breathe out slowly, a little longer than you breathe in.',
+    'Imagine the feeling as a wave. It rises, it peaks, and it passes. You are the one watching it.',
+    'Stay with it for a few more breaths. Has it changed at all, even a little?',
+    'Choose one small, kind next step: some water, a short walk, a message to someone. If the urge is to hurt yourself, please open the Help tab now.'] },
+  { id: 'kind', t: 'Be kind to yourself', d: 'A short self-compassion pause.', s: [
+    'Say to yourself: "This is a hard moment."',
+    'Say: "Struggling is part of being human. I am not the only one who feels this way."',
+    'If it feels okay, place a hand on your chest or hold your own arm. Notice the warmth.',
+    'Ask yourself: "What do I need right now?" It might be rest, food, company or space.',
+    'Say: "May I be gentle with myself." Take one slow breath.'] },
+  { id: 'sleep', t: 'Wind down for sleep', d: 'A few minutes to help your mind slow down.', s: [
+    'Put your phone out of reach if you can, or turn the screen low.',
+    'If your mind is racing, write down what is on it, or tell yourself: "I can deal with this tomorrow."',
+    'Tense your shoulders and hold for 5 seconds, then let them go.',
+    'Do the same with your hands, then your legs. Notice the heaviness after you let go.',
+    'Breathe in for 4 and out for 6. Do this a few times.',
+    'Let the bed hold your weight. You do not need to try to sleep. Resting is enough.'] },
+];
+function exercisesCard() {
+  return `<div class="card"><h3>Guided exercises</h3>
+    ${EXERCISES.map(x => `<div class="resource" style="padding:8px 0"><div><strong>${esc(x.t)}</strong>
+      <div class="muted">${esc(x.d)}</div></div><button data-ex="${x.id}">Start</button></div>`).join('')}</div>`;
+}
+function viewExercise(id, i = 0) {
+  const x = EXERCISES.find(e => e.id === id);
+  if (!x) { go('cope'); return; }
+  const last = i >= x.s.length;
+  view.innerHTML = `
+    <h2>${esc(x.t)}</h2>
+    <div class="card">
+      ${last ? `<p style="font-size:1.15rem">Well done for taking this time for yourself.</p>
+        <p class="muted">If things still feel heavy, that is okay. The Help tab is always there.</p>`
+      : `<p class="muted" role="status">Step ${i + 1} of ${x.s.length}</p>
+        <p style="font-size:1.2rem;line-height:1.6" id="exStep">${esc(x.s[i])}</p>`}
+      <div class="row" style="margin-top:14px">
+        ${i > 0 && !last ? '<button id="exBack">Back</button>' : ''}
+        ${last ? '<button class="primary" id="exDone">Done</button>' : `<button class="primary" id="exNext">${i === x.s.length - 1 ? 'Finish' : 'Next'}</button>`}
+        ${last ? '' : '<button id="exQuit">Stop</button>'}
+      </div>
+    </div>`;
+  const q = s => $(s);
+  if (q('#exBack')) q('#exBack').addEventListener('click', () => viewExercise(id, i - 1));
+  if (q('#exNext')) q('#exNext').addEventListener('click', () => viewExercise(id, i + 1));
+  if (q('#exDone')) q('#exDone').addEventListener('click', () => go('cope'));
+  if (q('#exQuit')) q('#exQuit').addEventListener('click', () => go('cope'));
+  const step = $('#exStep') || $('h2');
+  if (step) { step.setAttribute('tabindex', '-1'); step.focus({ preventScroll: true }); }
+}
+
+/* ---------- Gentle pattern insights ---------- */
+function insights() {
+  if (db.moods.length < 7) return '';
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const overall = avg(db.moods.map(m => m.mood));
+  const byF = {};
+  db.moods.forEach(m => m.feelings.forEach(f => { (byF[f] = byF[f] || []).push(m.mood); }));
+  const feel = Object.entries(byF).filter(([, a]) => a.length >= 3)
+    .map(([f, a]) => [f, avg(a), a.length]).sort((x, y) => x[1] - y[1]);
+  const buckets = [['Mornings', 5, 11], ['Afternoons', 12, 16], ['Evenings', 17, 21], ['Late nights', 22, 4]];
+  const inB = (h, lo, hi) => (lo <= hi ? h >= lo && h <= hi : h >= lo || h <= hi);
+  const times = buckets.map(([n, lo, hi]) => {
+    const a = db.moods.filter(m => inB(new Date(m.ts).getHours(), lo, hi)).map(m => m.mood);
+    return a.length >= 3 ? [n, avg(a), a.length] : null;
+  }).filter(Boolean);
+  if (!feel.length && times.length < 2) return '';
+  const row = ([n, v, c]) => `<li>${esc(n)}: <strong>${v.toFixed(1)}</strong> <span class="muted">(${c} check-ins)</span></li>`;
+  return `<div class="card"><h3>Patterns in your check-ins</h3>
+    <p class="muted">Your average mood is ${overall.toFixed(1)} out of 5. These are hints from your own entries, not diagnoses, and they can change.</p>
+    ${feel.length ? `<p><strong>Average mood when you mention a feeling</strong></p><ul class="plain">${feel.map(row).join('')}</ul>` : ''}
+    ${times.length >= 2 ? `<p><strong>By time of day</strong></p><ul class="plain">${times.map(row).join('')}</ul>` : ''}
+  </div>`;
 }
 
 /* ---------- Display preferences ---------- */
