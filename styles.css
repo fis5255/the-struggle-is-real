@@ -161,3 +161,9 @@ html[data-motion=reduce] .breath{transform:scale(.85)!important;transition:none!
 .quote{font-size:1.1em;line-height:1.5;font-style:italic;margin:.2em 0 .8em}
 details ul{padding-left:1.2em;margin:.5em 0}
 details summary{cursor:pointer;color:var(--accent);margin-top:.5em}
+
+.chatlog{min-height:220px;max-height:50vh;overflow-y:auto;border:1px solid var(--line,#ccc);border-radius:12px;padding:10px;margin:10px 0;background:var(--card,transparent)}
+.cmsg{margin:0 0 10px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12);max-width:92%}
+.cmsg.mine{margin-left:auto;background:rgba(127,127,127,.22)}
+.cmsg p{margin:.2em 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.linkbtn{background:none;border:0;padding:4px 8px 4px 0;font-size:.85em;color:var(--accent);text-decoration:underline;min-height:32px}

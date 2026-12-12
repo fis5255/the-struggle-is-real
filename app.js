@@ -6,6 +6,9 @@ const KEY = 'struggle.v1';
 /* Optional "support Struggle" link shown in More. Leave empty to hide the card.
    Set it to your own donation page (it must start with https://). */
 const DONATE_URL = '';
+/* Peer chat. Empty = the Community feature is hidden. Set to the https base URL of a chat service
+   that follows CHAT_SETUP.md (never launch without moderation in place). */
+const CHAT_URL = '';
 const MOODS = [
   { v: 1, e: '😣', l: 'Awful' },
   { v: 2, e: '😕', l: 'Low' },
@@ -130,6 +133,15 @@ function clean(d) {
   if (d.seenWelcome === true) out.seenWelcome = true;
   if (d.tipDismissed === true) out.tipDismissed = true;
   if (d.voiceConsent === true) out.voiceConsent = true;
+  const ch = d.chat;
+  if (ch && typeof ch === 'object') {
+    const c = {};
+    if (ch.agreed === true) c.agreed = true;
+    if (typeof ch.handle === 'string' && /^[A-Za-z0-9]{3,24}$/.test(ch.handle)) c.handle = ch.handle;
+    if (typeof ch.id === 'string' && /^[a-z0-9]{8,40}$/.test(ch.id)) c.id = ch.id;
+    if (Array.isArray(ch.blocked)) c.blocked = ch.blocked.filter(x => typeof x === 'string' && /^[a-z0-9]{8,40}$/.test(x)).slice(0, 500);
+    if (Object.keys(c).length) out.chat = c;
+  }
   if (typeof d.name === 'string' && d.name.trim()) out.name = d.name.trim().slice(0, 30);
   if (num(d.lastBackup)) out.lastBackup = d.lastBackup;
   return out;
@@ -179,14 +191,14 @@ function go(tab) {
   if (tab !== 'journal') { editingJ = null; jQuery = ''; jLimit = 15; }
   if (tab !== 'today') mLimit = 5;
   if (tab !== 'talk') convo.a = [];
-  const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : (tab === 'vent' || tab === 'talk') ? 'cope' : tab;
+  const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : (tab === 'vent' || tab === 'talk' || tab === 'community') ? 'cope' : tab;
   document.querySelectorAll('.tabs button').forEach(b => {
     const on = b.dataset.tab === hl;
     b.classList.toggle('on', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (!db.seenWelcome && tab === 'today') viewWelcome();
-  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, summary: viewSummary, vent: viewVent, talk: viewTalk, more: viewMore }[tab] || viewToday)();
+  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, summary: viewSummary, vent: viewVent, talk: viewTalk, community: viewCommunity, more: viewMore }[tab] || viewToday)();
   window.scrollTo(0, 0);
   view.focus({ preventScroll: true });
 }
@@ -558,7 +570,7 @@ function viewJournal() {
 function viewCope() {
   view.innerHTML = `
     <h2>Coping tools</h2>
-    ${letOutCard()}
+    ${letOutCard()}${communityCard()}
     <div class="card">
       <h3>Guided breathing</h3>
       <label for="bPattern" class="muted">Pattern</label>
@@ -1023,6 +1035,147 @@ function letOutCard() {
     <div class="row"><button class="primary" data-go="vent" data-mode="vent">Vent and release</button>
     <button data-go="vent" data-mode="letter">Unsent letter</button>
     <button data-go="talk">Talk it through</button></div></div>`;
+}
+/* ---------- Community (peer chat) ---------- */
+const CHAT_ROOMS = [
+  ['anxious', 'Anxious and worried'], ['low', 'Low and heavy'], ['lonely', 'Lonely'],
+  ['latenight', 'Late night'], ['wins', 'Small wins']];
+const CHAT_RULES = [
+  'Be kind. No bullying, shaming or judging.',
+  'This is peer support, not therapy or emergency help. Nobody here is a professional.',
+  'Never share your real name, phone, email, address or links. Messages that contain them are not sent.',
+  'No advice about medication, and no details about harming yourself or others.',
+  'If you are in danger, use Get help now, not this chat.',
+  'Moderators may remove messages and people. You can block or report anyone.'];
+const ADJ = ['Gentle', 'Quiet', 'Brave', 'Steady', 'Kind', 'Calm', 'Warm', 'Bright', 'Patient', 'Soft'];
+const NOUN = ['Heron', 'Willow', 'Otter', 'River', 'Lantern', 'Sparrow', 'Maple', 'Harbor', 'Fern', 'Comet'];
+function chatOn() { return /^https:\/\//.test(CHAT_URL); }
+function chatState() {
+  if (!db.chat) db.chat = {};
+  const c = db.chat;
+  if (!c.id) c.id = uid().replace(/[^a-z0-9]/g, '').padEnd(8, '0');
+  if (!c.handle) c.handle = ADJ[Math.floor(Math.random() * ADJ.length)] + NOUN[Math.floor(Math.random() * NOUN.length)] + (10 + Math.floor(Math.random() * 90));
+  if (!c.blocked) c.blocked = [];
+  return c;
+}
+/* Blocks anything that could identify or contact someone, or pull people off-platform. */
+function chatUnsafe(t) {
+  return /https?:|www\.|\.(com|net|org|io|me|co|gg)\b|@\w|\b\d[\d\s().-]{6,}\d\b|\b(snap|insta|kik|telegram|discord|whatsapp)\w*\b/i.test(t);
+}
+function communityCard() {
+  if (!chatOn()) return '';
+  return `<div class="card soft"><h3>Community</h3>
+    <p class="muted">Anonymous peer chat with other people who are struggling. Moderated. Not for emergencies.</p>
+    <div class="row"><button class="primary" data-go="community">Join the community</button></div></div>`;
+}
+function viewCommunity() {
+  if (!chatOn()) { go('cope'); return; }
+  const c = chatState();
+  if (!c.agreed) { communityGate(c); return; }
+  communityRooms(c);
+}
+function communityGate(c) {
+  view.innerHTML = `<h2>Community</h2>
+    <div class="card"><p>Before you join, please read the house rules.</p>
+      <ul>${CHAT_RULES.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      <p class="muted">Messages you post are sent to the chat service and visible to others in the room. Nothing else from the app is shared. See the <a href="privacy.html">privacy policy</a>.</p>
+      <p><label><input type="checkbox" id="cAge"> I am 18 or older</label></p>
+      <p><label><input type="checkbox" id="cRules"> I agree to the house rules</label></p>
+      <div class="row"><button class="primary" id="cJoin" disabled>Join</button><button data-tab="cope">Not now</button></div></div>`;
+  wireLinks();
+  const upd = () => { $('#cJoin').disabled = !($('#cAge').checked && $('#cRules').checked); };
+  $('#cAge').addEventListener('change', upd); $('#cRules').addEventListener('change', upd);
+  view.querySelector('[data-tab="cope"]').addEventListener('click', () => go('cope'));
+  $('#cJoin').addEventListener('click', () => { c.agreed = true; save(); go('community'); });
+}
+function communityRooms(c) {
+  view.innerHTML = `<h2>Community</h2>
+    <p class="muted">You appear as <strong>${esc(c.handle)}</strong>. It is random and not linked to you.</p>
+    <div class="card">${CHAT_ROOMS.map(([k, n]) => `<p><button data-room="${k}" class="primary" style="width:100%">${esc(n)}</button></p>`).join('')}</div>
+    <div class="card"><details><summary>House rules</summary><ul>${CHAT_RULES.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>
+      <p><a class="btn" href="#help" data-tab="help">Get help now</a></p>
+      ${c.blocked.length ? `<p><button id="cUnblock">Unblock ${c.blocked.length} ${c.blocked.length === 1 ? 'person' : 'people'}</button></p>` : ''}
+      <p><button id="cLeave" class="danger">Leave the community</button></p></div>`;
+  wireLinks();
+  view.querySelectorAll('[data-room]').forEach(b => b.addEventListener('click', () => communityRoom(c, b.dataset.room)));
+  const ub = $('#cUnblock'); if (ub) ub.addEventListener('click', () => { c.blocked = []; save(); communityRooms(c); });
+  $('#cLeave').addEventListener('click', () => {
+    if (!confirm('Leave the community? Your random name and block list are removed from this device. Messages you already posted stay with the chat service until moderators remove them.')) return;
+    delete db.chat; save(); go('cope');
+  });
+}
+function communityRoom(c, room) {
+  const name = (CHAT_ROOMS.find(r => r[0] === room) || [0, room])[1];
+  view.innerHTML = `<h2>${esc(name)}</h2>
+    <p><button id="cBack">Back to rooms</button></p>
+    <div id="cWarn"></div>
+    <div id="cLog" class="chatlog" role="log" aria-live="polite" aria-label="Messages"></div>
+    <div class="card">
+      <label for="cText" class="muted">Message (up to 280 characters)</label>
+      <textarea id="cText" maxlength="280" placeholder="Say something kind or honest"></textarea>
+      <div class="row" style="margin-top:12px"><button class="primary" id="cSend">Send</button></div>
+      <p id="cMsg" class="muted" role="status"></p></div>`;
+  let since = 0, seen = new Set(), timer = null, lastSend = 0, gone = false;
+  const log = $('#cLog');
+  const draw = list => {
+    for (const m of list) {
+      if (!m || seen.has(m.id) || typeof m.text !== 'string' || typeof m.handle !== 'string') continue;
+      if (c.blocked.includes(m.author)) continue;
+      seen.add(m.id); if (typeof m.ts === 'number' && m.ts > since) since = m.ts;
+      const mine = m.author === c.id;
+      const d = document.createElement('div');
+      d.className = 'cmsg' + (mine ? ' mine' : '');
+      const who = document.createElement('strong'); who.textContent = mine ? 'You' : m.handle.slice(0, 24);
+      const p = document.createElement('p'); p.textContent = m.text.slice(0, 280);
+      d.append(who, p);
+      if (!mine) {
+        const r = document.createElement('button'); r.textContent = 'Report'; r.className = 'linkbtn';
+        r.addEventListener('click', () => report(m, d));
+        const b = document.createElement('button'); b.textContent = 'Block'; b.className = 'linkbtn';
+        b.addEventListener('click', () => { c.blocked.push(m.author); save(); d.remove(); $('#cMsg').textContent = 'Blocked. You will not see their messages.'; });
+        d.append(r, b);
+      }
+      log.append(d);
+    }
+    if (list.length) log.scrollTop = log.scrollHeight;
+    if (!log.children.length) log.textContent = 'No messages yet. Be the first to say hello.';
+    else if (log.firstChild.nodeType === 3) log.firstChild.remove();
+  };
+  const report = (m, el) => {
+    fetch(CHAT_URL + '/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room, messageId: String(m.id).slice(0, 60), reporter: c.id }) }).catch(() => {});
+    el.remove(); $('#cMsg').textContent = 'Reported and hidden. Thank you for looking out for others.';
+  };
+  const poll = async () => {
+    if (gone || document.hidden) return;
+    try {
+      const r = await fetch(CHAT_URL + '/messages?room=' + encodeURIComponent(room) + '&since=' + since);
+      if (!r.ok) throw 0;
+      const list = await r.json();
+      if (!gone && Array.isArray(list)) { draw(list.slice(-100)); $('#cMsg').textContent = $('#cMsg').textContent.startsWith('Could not') ? '' : $('#cMsg').textContent; }
+    } catch (e) { if (!gone) $('#cMsg').textContent = 'Could not reach the community. Check your connection.'; }
+  };
+  poll(); timer = setInterval(poll, 5000);
+  cleanup = () => { gone = true; clearInterval(timer); };
+  $('#cBack').addEventListener('click', () => go('community'));
+  $('#cSend').addEventListener('click', async () => {
+    const text = $('#cText').value.trim(), msg = $('#cMsg');
+    if (!text) return;
+    if (Date.now() - lastSend < 3000) { msg.textContent = 'Slow down a little. Try again in a moment.'; return; }
+    if (chatUnsafe(text)) { msg.textContent = 'For everyone\'s safety, messages with links, contact details or other platforms are not allowed.'; return; }
+    if (CRISIS_RE.test(text)) {
+      $('#cWarn').innerHTML = `<div class="banner"><strong>It sounds like things may be very hard right now.</strong> This chat is peer support, not crisis care. Please reach someone trained: <a href="#help" data-tab="help">Get help now</a>.</div>`;
+      wireLinks();
+    }
+    lastSend = Date.now(); $('#cSend').disabled = true; msg.textContent = '';
+    try {
+      const r = await fetch(CHAT_URL + '/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room, handle: c.handle, author: c.id, text: text.slice(0, 280) }) });
+      if (!r.ok) throw 0;
+      $('#cText').value = ''; poll();
+    } catch (e) { msg.textContent = 'Could not send. Your message is still here.'; }
+    $('#cSend').disabled = false;
+  });
 }
 function reducedMotion() {
   return document.documentElement.getAttribute('data-motion') === 'reduce' ||
