@@ -1172,7 +1172,11 @@ function communityRoom(c, room) {
       const r = await fetch(CHAT_URL + '/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ room, handle: c.handle, author: c.id, text: text.slice(0, 280) }) });
       if (!r.ok) throw 0;
-      $('#cText').value = ''; poll();
+      let held = false;
+      try { held = (await r.json()).held === true; } catch (e) { /* older server: ignore */ }
+      $('#cText').value = '';
+      if (held) msg.textContent = 'Thanks for sharing. A moderator will look at your message before it appears. If you need someone now, tap Get help now.';
+      poll();
     } catch (e) { msg.textContent = 'Could not send. Your message is still here.'; }
     $('#cSend').disabled = false;
   });

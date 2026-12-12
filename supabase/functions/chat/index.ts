@@ -24,6 +24,17 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+// Held for a human moderator before anyone else can see it: possible risk to the writer, or abuse.
+const RISK = new RegExp([
+  'kill(ing)? myself', 'suicid\\w*', 'end (it all|my life)', 'ending my life', 'want(ed)? to die', 'wanna die',
+  "(don'?t|do not) want to (be here|live|exist|be alive|wake up)", 'better off (dead|without me)',
+  '(hurt|harm|cut) myself', 'self[- ]?harm', 'no reason to (live|go on)', "can'?t go on", 'take my own life',
+  'no point (in )?(living|going on|being here)', 'not worth living', 'wish i (was|were) dead',
+  "(nobody|no one) would (even )?miss me", "can'?t (do this|take this|take it) anymore",
+].join('|'), 'i');
+const ABUSE = /\b(kill yourself|kys|go die|you should die|nobody cares about you|shut up|idiot|loser|stupid|worthless|pathetic|attention[- ]?seeker|faking it|just get over it)\b/i;
+const needsReview = (t: string) => RISK.test(t.replace(/[‘’ʼ]/g, "'")) || ABUSE.test(t);
+
 // Same rule as the app. The server must not trust the client.
 const unsafe = (t: string) =>
   /https?:|www\.|\.(com|net|org|io|me|co|gg)\b|@\w|\b\d[\d\s().-]{6,}\d\b|\b(snap|insta|kik|telegram|discord|whatsapp)\w*\b/i.test(t);
@@ -46,7 +57,7 @@ Deno.serve(async (req) => {
     const since = Number(url.searchParams.get('since') ?? 0) || 0;
     if (!ROOMS.includes(room)) return json({ error: 'room' }, 400);
     const { data, error } = await db.from('messages')
-      .select('id,room,handle,author,text,ts').eq('room', room).eq('hidden', false)
+      .select('id,room,handle,author,text,ts').eq('room', room).eq('hidden', false).eq('held', false)
       .gt('ts', since).order('ts', { ascending: true }).limit(100);
     if (error) return json({ error: 'db' }, 500);
     return json(data);
@@ -65,9 +76,10 @@ Deno.serve(async (req) => {
       db.from('messages').select('id', { count: 'exact', head: true }).eq('ip_hash', ip).gt('ts', minuteAgo),
     ]);
     if ((a.count ?? 0) >= MAX_PER_MINUTE || (i.count ?? 0) >= MAX_PER_MINUTE_IP) return json({ error: 'slow down' }, 429);
-    const { error } = await db.from('messages').insert({ room: b.room, handle: b.handle, author: b.author, text, ip_hash: ip });
+    const held = needsReview(text);
+    const { error } = await db.from('messages').insert({ room: b.room, handle: b.handle, author: b.author, text, ip_hash: ip, held });
     if (error) return json({ error: 'db' }, 500);
-    return json({ ok: true }, 201);
+    return json({ ok: true, held }, 201);
   }
 
   if (req.method === 'POST' && path === '/reports') {

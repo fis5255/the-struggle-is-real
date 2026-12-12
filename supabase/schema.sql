@@ -41,3 +41,15 @@ create or replace view reported_messages with (security_invoker = true) as
 grant usage on schema public to service_role;
 grant select, insert, update, delete on table public.messages, public.reports to service_role;
 grant select on public.reported_messages to service_role;
+
+-- Auto-hold: risky or abusive messages wait for a moderator (held = true) and are not shown to anyone.
+alter table messages add column if not exists held boolean not null default false;
+create or replace view moderation_queue with (security_invoker = true) as
+  select m.id, m.room, m.handle, m.author, m.text, m.held, m.hidden, m.ts,
+         (select count(*) from reports r where r.message_id = m.id) as reports
+  from messages m
+  where (m.held or exists (select 1 from reports r where r.message_id = m.id)) and not m.hidden
+  order by m.ts desc;
+grant select on public.moderation_queue to service_role;
+-- To approve a held message: update messages set held = false where id = '<id>';
+-- To remove one: update messages set hidden = true where id = '<id>';
