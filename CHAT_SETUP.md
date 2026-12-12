@@ -27,3 +27,11 @@ The server must also (the app cannot enforce these on its own):
 
 ## Cheap ways to host it
 A managed backend (for example Supabase or Firebase) with a small table `messages(id, room, handle, author, text, ts, hidden)` and a `reports` table, fronted by two functions for the endpoints above. Creating that account and deploying it is for the project owner to do.
+
+## Deploy on Supabase (you do these steps; they use your own account)
+1. Create a new project (pick a region near your users). Keep its database password in a password manager.
+2. SQL Editor: paste `supabase/schema.sql` and run it. Then enable the `pg_cron` extension and run the commented `cron.schedule` line to delete chat after 7 days.
+3. Edge Functions: create a function named `chat` and paste `supabase/functions/chat/index.ts`. Turn **Verify JWT off** for it (the app has no sign-in). Or from a terminal with the Supabase CLI: `supabase functions deploy chat --no-verify-jwt`.
+4. Function secrets: set `IP_SALT` to a long random string. Leave `ALLOWED_ORIGIN` unset (defaults to https://fis5255.github.io).
+5. Your chat address is `https://<project-ref>.supabase.co/functions/v1/chat`. Tell me that address (it is not a secret) and I will set `CHAT_URL` and publish. Do **not** share your service role key, database password or access tokens with me or anyone.
+6. Moderation: use the `reported_messages` view in the Table Editor. Set `hidden = true` on bad messages. Messages are auto-hidden after 3 distinct reports.
