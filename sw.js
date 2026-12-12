@@ -1,5 +1,5 @@
 // Offline cache so the app (and crisis info) work without a connection.
-const CACHE = 'struggle-v4';
+const CACHE = 'struggle-v5';
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.svg',
   './icon-180.png', './icon-192.png', './icon-512.png', './privacy.html'];
 self.addEventListener('install', e => {

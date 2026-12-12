@@ -98,6 +98,23 @@ function clean(d) {
     PLAN_FIELDS.forEach(f => { const v = str(d.plan[f.k], 1500).trim(); if (v) plan[f.k] = v; });
     if (Object.keys(plan).length) out.plan = plan;
   }
+  if (Array.isArray(d.helps)) {
+    const hs = d.helps.filter(h => typeof h === 'string' && h.trim()).map(h => h.trim().slice(0, 100)).slice(0, 20);
+    if (hs.length) out.helps = hs;
+  }
+  if (d.prefs && typeof d.prefs === 'object') {
+    const p = d.prefs, o = {};
+    if (p.text === 'large' || p.text === 'xlarge') o.text = p.text;
+    if (p.reduceMotion === true) o.reduceMotion = true;
+    if (p.contrast === true) o.contrast = true;
+    if (p.quickExit === true) o.quickExit = true;
+    if (Object.keys(o).length) out.prefs = o;
+  }
+  const lk = d.lock;
+  if (lk && typeof lk.salt === 'string' && typeof lk.hash === 'string' && lk.salt.length <= 64 &&
+      lk.hash.length <= 96 && /^[A-Za-z0-9+/=]+$/.test(lk.salt + lk.hash)) {
+    out.lock = { salt: lk.salt, hash: lk.hash };
+  }
   if (typeof d.region === 'string' && (REGIONS[d.region] || d.region === 'OTHER')) out.region = d.region;
   if (d.seenWelcome === true) out.seenWelcome = true;
   if (num(d.lastBackup)) out.lastBackup = d.lastBackup;
@@ -138,17 +155,18 @@ function hasPlan() { return !!(db.plan && Object.keys(db.plan).length); }
 let current = 'today';
 let cleanup = null;
 let care = false; // show the gentle "support is here" note after worrying language
+let rendered = false;
 function go(tab) {
   if (cleanup) { cleanup(); cleanup = null; }
-  current = tab;
-  const hl = tab === 'plan' ? 'help' : tab;
+  current = tab; rendered = true;
+  const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : tab;
   document.querySelectorAll('.tabs button').forEach(b => {
     const on = b.dataset.tab === hl;
     b.classList.toggle('on', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (!db.seenWelcome && tab === 'today') viewWelcome();
-  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, more: viewMore }[tab] || viewToday)();
+  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, summary: viewSummary, more: viewMore }[tab] || viewToday)();
   window.scrollTo(0, 0);
   view.focus({ preventScroll: true });
 }
@@ -231,7 +249,10 @@ function viewToday() {
     mood = +b.dataset.v;
     view.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (mood <= 2) {
-      $('#moodMsg').innerHTML = 'That sounds hard. If it feels like too much, <a href="#help" data-tab="help">help is a tap away</a>.';
+      const hs = (db.helps || []).slice(0, 5);
+      $('#moodMsg').innerHTML = 'That sounds hard. ' +
+        (hs.length ? 'Things that have helped you: <strong>' + hs.map(esc).join(', ') + '</strong>. ' : '') +
+        'If it feels like too much, <a href="#help" data-tab="help">help is a tap away</a>.';
       wireLinks();
     }
   }));
@@ -259,16 +280,16 @@ function recentMoods() {
       <button class="danger" data-del-mood="${m.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Delete</button></div>`;
   }).join('');
 }
-function chart() {
+function chart(n = 14) {
   const days = [];
-  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(dayKey(d)); }
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(dayKey(d)); }
   const avg = days.map(k => {
     const xs = db.moods.filter(m => dayKey(new Date(m.ts)) === k).map(m => m.mood);
     return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   });
   if (avg.every(v => v === null)) return '<p class="muted">Your mood chart will appear after your first check-in.</p>';
   const W = 300, H = 120, px = 14, py = 12;
-  const x = i => px + i * (W - 2 * px) / 13;
+  const x = i => px + i * (W - 2 * px) / (n - 1);
   const y = v => H - py - (v - 1) * (H - 2 * py) / 4;
   let path = '', dots = '', pen = false;
   avg.forEach((v, i) => {
@@ -279,7 +300,7 @@ function chart() {
   });
   const total = db.moods.filter(m => days.includes(dayKey(new Date(m.ts))));
   const mean = total.length ? (total.reduce((a, m) => a + m.mood, 0) / total.length).toFixed(1) : '–';
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mood over the last 14 days, average ${mean} out of 5">
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mood over the last ${n} days, average ${mean} out of 5">
       <g stroke="var(--line)" stroke-width="1">${[1, 3, 5].map(v => `<line x1="${px}" x2="${W - px}" y1="${y(v)}" y2="${y(v)}"/>`).join('')}</g>
       <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${dots}</svg>
     <p class="muted">Average ${mean} out of 5 across ${total.length} check-in${total.length === 1 ? '' : 's'}. Ups and downs are normal.</p>`;
@@ -342,6 +363,7 @@ function viewJournal() {
 function viewCope() {
   view.innerHTML = `
     <h2>Coping tools</h2>
+    ${helpsCard()}
     <div class="card">
       <h3>Slow breathing</h3>
       <p class="muted">In for 4, hold for 2, out for 6. A longer out-breath helps the body settle.</p>
@@ -367,6 +389,21 @@ function viewCope() {
       <p class="muted">Try writing your answers in the <a href="#journal" data-tab="journal">journal</a>.</p>
     </div>`;
   wireLinks();
+  const addHelp = t => {
+    t = t.trim().slice(0, 100);
+    if (!t) return;
+    db.helps = db.helps || [];
+    if (db.helps.length >= 20 || db.helps.includes(t)) return;
+    db.helps.push(t);
+    if (save()) viewCope();
+  };
+  $('#hAddBtn').addEventListener('click', () => addHelp($('#hAdd').value));
+  view.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => addHelp(b.dataset.idea)));
+  view.querySelectorAll('[data-rm-help]').forEach(b => b.addEventListener('click', () => {
+    db.helps.splice(+b.dataset.rmHelp, 1);
+    if (!db.helps.length) delete db.helps;
+    if (save()) viewCope();
+  }));
   let timer = null, running = false;
   const el = $('#breath'), label = $('#bLabel'), live = $('#bLive'), btn = $('#bToggle');
   const steps = [['in', 'Breathe in', 4000], ['hold', 'Hold', 2000], ['out', 'Breathe out', 6000]];
@@ -498,9 +535,11 @@ function viewMore() {
       <div class="row"><button id="exp">Download backup</button>
       <button id="imp">Restore from backup</button></div>
       <input type="file" id="file" accept="application/json" class="hidden"></div>
+    ${moreCards()}
     <div class="card"><h3>Delete everything</h3>
       <p class="muted">Permanently removes all check-ins, journal entries, your safety plan and your contact from this device.</p>
       <button class="danger" id="wipe">Delete all my data</button></div>`;
+  wireMore();
   $('#exp').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -528,13 +567,227 @@ function viewMore() {
   });
   $('#wipe').addEventListener('click', () => {
     if (confirm('Permanently delete ALL your data on this device? This cannot be undone.')) {
-      localStorage.removeItem(KEY); db = { moods: [], journal: [], seenWelcome: true }; save(); go('today');
+      wipeAll();
     }
   });
+}
+
+/* ---------- What helps me ---------- */
+const HELP_IDEAS = ['Go for a walk', 'Text a friend', 'Take a warm shower', 'Listen to music',
+  'Splash cold water on my face', 'Step outside for fresh air', 'Spend time with an animal', 'Drink some water'];
+function helpsCard() {
+  const hs = db.helps || [];
+  const ideas = HELP_IDEAS.filter(i => !hs.includes(i)).slice(0, 5);
+  return `<div class="card"><h3>What helps me</h3>
+    <p class="muted">Things that have helped before. You'll see them after a hard check-in.</p>
+    ${hs.length ? `<ul class="plain">${hs.map((h, i) => `<li>${esc(h)}
+      <button class="danger" data-rm-help="${i}" aria-label="Remove ${esc(h)}" style="min-height:32px;padding:2px 8px;font-size:.8rem">Remove</button></li>`).join('')}</ul>`
+      : '<p class="muted">Nothing here yet. Tap an idea or add your own.</p>'}
+    ${ideas.length ? `<div class="tags" role="group" aria-label="Ideas">${ideas.map(i => `<button data-idea="${esc(i)}">+ ${esc(i)}</button>`).join('')}</div>` : ''}
+    <label for="hAdd" class="muted">Add your own</label>
+    <input type="text" id="hAdd" maxlength="100">
+    <div class="row" style="margin-top:10px"><button class="primary" id="hAddBtn">Add</button></div></div>`;
+}
+
+/* ---------- Display preferences ---------- */
+function applyPrefs() {
+  const p = db.prefs || {}, h = document.documentElement;
+  h.dataset.text = p.text || 'normal';
+  if (p.reduceMotion) h.setAttribute('data-motion', 'reduce'); else h.removeAttribute('data-motion');
+  if (p.contrast) h.setAttribute('data-contrast', 'high'); else h.removeAttribute('data-contrast');
+  $('#exit').classList.toggle('hidden', !p.quickExit);
+}
+$('#exit').addEventListener('click', () => { location.replace('https://www.google.com'); });
+
+/* ---------- App lock (PIN) ----------
+   The PIN is stored only as a salted PBKDF2 hash. It keeps casual snoopers out;
+   it does not encrypt the data stored on the device. */
+const b64e = u8 => btoa(String.fromCharCode(...u8));
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function hashPin(pin, saltB64) {
+  const salt = saltB64 ? b64d(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256);
+  return { salt: b64e(salt), hash: b64e(new Uint8Array(bits)) };
+}
+function setInert(on) {
+  ['.top', '#view', '.tabs'].forEach(s => {
+    const el = $(s);
+    if (el) { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); }
+  });
+}
+let hiddenAt = 0;
+function showLock() {
+  if (!db.lock || $('#lock')) return;
+  if (cleanup) { cleanup(); cleanup = null; }
+  setInert(true);
+  const R = REGIONS[region()];
+  const d = document.createElement('div');
+  d.id = 'lock';
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Struggle is locked');
+  d.innerHTML = `<div class="lock-box">
+    <h1>Struggle</h1>
+    <p class="muted">Enter your PIN to open.</p>
+    <label for="lpin" class="muted">PIN</label>
+    <input type="password" id="lpin" inputmode="numeric" autocomplete="off" maxlength="8">
+    <div class="row" style="margin-top:12px"><button class="primary" id="lgo">Unlock</button></div>
+    <p id="lmsg" class="muted" role="status"></p>
+    <details><summary>Need help now?</summary>
+      <p><strong>Emergency: ${esc(R ? R.emergency : 'your local emergency number')}</strong></p>
+      ${R ? R.lines.map(lineCard).join('') : '<p>Find a helpline at <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a>.</p>'}
+    </details>
+    <details><summary>Forgot my PIN</summary>
+      <p class="muted">The only way back in is to erase everything on this device and start over.</p>
+      <button class="danger" id="lwipe">Erase everything</button></details></div>`;
+  document.body.appendChild(d);
+  const pin = $('#lpin', d);
+  pin.focus();
+  const unlock = async () => {
+    if (!pin.value) return;
+    let ok = false;
+    try { ok = (await hashPin(pin.value, db.lock.salt)).hash === db.lock.hash; } catch (e) { ok = false; }
+    if (!ok) { $('#lmsg', d).textContent = "That PIN doesn't match."; pin.value = ''; pin.focus(); return; }
+    d.remove(); setInert(false);
+    if (!rendered) go(current); else view.focus({ preventScroll: true });
+  };
+  $('#lgo', d).addEventListener('click', unlock);
+  pin.addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+  $('#lwipe', d).addEventListener('click', () => {
+    if (confirm('Permanently erase ALL your data on this device? This cannot be undone.')) wipeAll();
+  });
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (db.lock && hiddenAt && Date.now() - hiddenAt > 30000) showLock();
+});
+function wipeAll() {
+  localStorage.removeItem(KEY);
+  db = { moods: [], journal: [], seenWelcome: true };
+  save(); applyPrefs();
+  const l = $('#lock'); if (l) l.remove();
+  setInert(false);
+  go('today');
+}
+
+/* ---------- More: display, lock, summary cards ---------- */
+function moreCards() {
+  const p = db.prefs || {};
+  const canLock = !!(window.crypto && crypto.subtle);
+  const lockBody = !canLock ? '<p class="muted">App lock is not available in this browser.</p>'
+    : db.lock ? `<p>PIN lock is on. The app asks for it when opened, and after 30 seconds away.</p>
+      <label for="curPin" class="muted">Current PIN</label>
+      <input type="password" id="curPin" inputmode="numeric" autocomplete="off" maxlength="8">
+      <div class="row" style="margin-top:10px"><button id="lockOff">Turn off lock</button></div>
+      <p id="lockMsg" class="muted" role="status"></p>`
+    : `<p class="muted">Ask for a PIN when the app opens, and after 30 seconds away. It keeps casual snoopers out, but it does not encrypt your data. If you forget the PIN, the only way back in is to erase everything, so download a backup first.</p>
+      <label for="newPin" class="muted">New PIN (4 to 8 digits)</label>
+      <input type="password" id="newPin" inputmode="numeric" autocomplete="off" maxlength="8">
+      <label for="newPin2" class="muted">Repeat PIN</label>
+      <input type="password" id="newPin2" inputmode="numeric" autocomplete="off" maxlength="8">
+      <div class="row" style="margin-top:10px"><button id="lockOn">Turn on lock</button></div>
+      <p id="lockMsg" class="muted" role="status"></p>`;
+  return `
+    <div class="card"><h3>Display</h3>
+      <label for="pText" class="muted">Text size</label>
+      <select id="pText">
+        <option value="normal"${!p.text ? ' selected' : ''}>Standard</option>
+        <option value="large"${p.text === 'large' ? ' selected' : ''}>Large</option>
+        <option value="xlarge"${p.text === 'xlarge' ? ' selected' : ''}>Extra large</option>
+      </select>
+      <p><label><input type="checkbox" id="pMotion"${p.reduceMotion ? ' checked' : ''}> Reduce motion (keeps the breathing circle still)</label></p>
+      <p><label><input type="checkbox" id="pContrast"${p.contrast ? ' checked' : ''}> Higher contrast</label></p>
+      <p><label><input type="checkbox" id="pExit"${p.quickExit ? ' checked' : ''}> Show a Quick exit button at the top</label></p>
+      <p class="muted">Quick exit leaves the app straight away and opens a neutral web page.</p>
+    </div>
+    <div class="card"><h3>App lock</h3>${lockBody}</div>
+    <div class="card"><h3>Summary for my therapist</h3>
+      <p class="muted">A one-page printout of your mood over time. You choose what to include.</p>
+      <button id="toSummary">Make a summary</button></div>`;
+}
+function wireMore() {
+  const setPref = (k, v) => {
+    db.prefs = db.prefs || {};
+    if (v) db.prefs[k] = v; else delete db.prefs[k];
+    if (!Object.keys(db.prefs).length) delete db.prefs;
+    save(); applyPrefs();
+  };
+  $('#pText').addEventListener('change', e => setPref('text', e.target.value === 'normal' ? '' : e.target.value));
+  $('#pMotion').addEventListener('change', e => setPref('reduceMotion', e.target.checked));
+  $('#pContrast').addEventListener('change', e => setPref('contrast', e.target.checked));
+  $('#pExit').addEventListener('change', e => setPref('quickExit', e.target.checked));
+  $('#toSummary').addEventListener('click', () => go('summary'));
+  const on = $('#lockOn');
+  if (on) on.addEventListener('click', async () => {
+    const a = $('#newPin').value, b = $('#newPin2').value, m = $('#lockMsg');
+    if (!/^\d{4,8}$/.test(a)) { m.textContent = 'Use 4 to 8 digits.'; return; }
+    if (a !== b) { m.textContent = 'The two PINs do not match.'; return; }
+    db.lock = await hashPin(a);
+    if (save()) viewMore();
+  });
+  const off = $('#lockOff');
+  if (off) off.addEventListener('click', async () => {
+    let ok = false;
+    try { ok = (await hashPin($('#curPin').value, db.lock.salt)).hash === db.lock.hash; } catch (e) { ok = false; }
+    if (ok) { delete db.lock; if (save()) viewMore(); }
+    else $('#lockMsg').textContent = 'That PIN is not right.';
+  });
+}
+
+/* ---------- Summary for a therapist (print / save as PDF) ---------- */
+let sum = { days: 30, notes: false, journal: false, plan: false };
+function viewSummary() {
+  const since = Date.now() - sum.days * 864e5;
+  const ms = db.moods.filter(m => m.ts >= since).sort((a, b) => a.ts - b.ts);
+  const js = db.journal.filter(j => j.ts >= since).sort((a, b) => a.ts - b.ts);
+  const avg = ms.length ? (ms.reduce((a, m) => a + m.mood, 0) / ms.length).toFixed(1) : '–';
+  const ft = {};
+  ms.forEach(m => m.feelings.forEach(f => { ft[f] = (ft[f] || 0) + 1; }));
+  const top = Object.entries(ft).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const noted = ms.filter(m => m.note);
+  view.innerHTML = `
+    <div class="no-print">
+      <h2>Summary for my therapist</h2>
+      <p class="muted">Choose what to include, then print it or save it as a PDF. It contains private information, so share it only with people you trust.</p>
+      <div class="card">
+        <label for="sDays" class="muted">Time period</label>
+        <select id="sDays">${[14, 30, 90, 365].map(d => `<option value="${d}"${sum.days === d ? ' selected' : ''}>Last ${d} days</option>`).join('')}</select>
+        <p><label><input type="checkbox" id="sNotes"${sum.notes ? ' checked' : ''}> Include my check-in notes</label></p>
+        <p><label><input type="checkbox" id="sJournal"${sum.journal ? ' checked' : ''}> Include my journal entries</label></p>
+        <p><label><input type="checkbox" id="sPlan"${sum.plan ? ' checked' : ''}> Include my safety plan</label></p>
+        <div class="row"><button class="primary" id="sPrint">Print or save as PDF</button><button id="sBack">Back</button></div>
+        <p class="muted">If Print does nothing, use your browser's Share menu, then Print.</p>
+      </div>
+    </div>
+    <div class="card" id="report">
+      <h2>Mood summary</h2>
+      <p class="muted">Last ${sum.days} days, created ${esc(new Date().toLocaleDateString())}. Tracked by the person themself in the Struggle app. This is self-reported and is not a clinical record.</p>
+      ${ms.length ? `
+        <p><strong>${ms.length}</strong> check-in${ms.length === 1 ? '' : 's'} · average mood <strong>${avg}</strong> out of 5 (1 = awful, 5 = great)</p>
+        <ul class="plain">${MOODS.map(m => `<li>${m.l}: ${ms.filter(x => x.mood === m.v).length}</li>`).join('')}</ul>
+        ${top.length ? `<p><strong>Most common feelings:</strong> ${top.map(([f, c]) => esc(f) + ' (' + c + ')').join(', ')}</p>` : ''}
+        ${chart(Math.min(sum.days, 90))}`
+        : '<p>No check-ins in this period.</p>'}
+      ${sum.notes && noted.length ? `<h3>Check-in notes</h3>${noted.map(m =>
+        `<div class="entry"><div class="meta">${fmt(m.ts)} · ${MOODS[m.mood - 1].l}</div><p>${esc(m.note)}</p></div>`).join('')}` : ''}
+      ${sum.journal && js.length ? `<h3>Journal entries</h3>${js.map(j =>
+        `<div class="entry"><div class="meta">${fmt(j.ts)}</div><p>${esc(j.text)}</p></div>`).join('')}` : ''}
+      ${sum.plan && hasPlan() ? `<h3>Safety plan</h3>${PLAN_FIELDS.filter(f => db.plan[f.k]).map(f =>
+        `<div class="entry"><div class="meta">${esc(f.l)}</div><p>${esc(db.plan[f.k])}</p></div>`).join('')}` : ''}
+    </div>`;
+  const rerender = () => viewSummary();
+  $('#sDays').addEventListener('change', e => { sum.days = +e.target.value; rerender(); });
+  $('#sNotes').addEventListener('change', e => { sum.notes = e.target.checked; rerender(); });
+  $('#sJournal').addEventListener('change', e => { sum.journal = e.target.checked; rerender(); });
+  $('#sPlan').addEventListener('change', e => { sum.plan = e.target.checked; rerender(); });
+  $('#sPrint').addEventListener('click', () => window.print());
+  $('#sBack').addEventListener('click', () => go('more'));
 }
 
 /* ---------- boot ---------- */
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-go('today');
+// Ask the browser not to clear saved entries when storage is low (it may decline).
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+applyPrefs();
+if (db.lock) showLock(); else go('today');
