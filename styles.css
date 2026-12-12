@@ -43,6 +43,11 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{
 textarea,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg);
   border:1px solid var(--line);border-radius:12px;padding:12px}
 textarea{min-height:110px;resize:vertical}
+select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:12px;min-height:48px}
+ul.plain{padding-left:1.1em;margin:.6em 0}
+ul.plain li{margin:.5em 0}
+.banner p{margin:0 0 10px}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
 .tags button{min-height:40px;padding:6px 12px;border-radius:999px;font-size:.9rem}
 .tags button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}

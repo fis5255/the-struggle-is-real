@@ -20,6 +20,51 @@ const PROMPTS = [
   'What is one thing you can let go of tonight?',
 ];
 
+/* Crisis lines by region. Buttons are [label, href, isPrimary].
+   IMPORTANT: confirm every number against the organisation's own website before release. */
+const REGIONS = {
+  US: { name: 'United States', emergency: '911', lines: [
+    { t: '988 Suicide & Crisis Lifeline', n: 'Free, 24/7. Call or text 988.', b: [['Call 988', 'tel:988', 1], ['Text 988', 'sms:988']] },
+    { t: 'Crisis Text Line', n: 'Text HOME to 741741, 24/7.', b: [['Text 741741', 'sms:741741?&body=HOME']] },
+    { t: 'Veterans Crisis Line', n: 'Dial 988, then press 1. Or text 838255.', b: [['Text 838255', 'sms:838255']] },
+  ] },
+  CA: { name: 'Canada', emergency: '911', lines: [
+    { t: '988 Suicide Crisis Helpline', n: 'Free, 24/7. Call or text 988.', b: [['Call 988', 'tel:988', 1], ['Text 988', 'sms:988']] },
+    { t: 'Crisis Text Line', n: 'Text HOME to 741741, 24/7.', b: [['Text 741741', 'sms:741741?&body=HOME']] },
+  ] },
+  GB: { name: 'United Kingdom', emergency: '999', lines: [
+    { t: 'Samaritans', n: 'Free, 24/7. Call 116 123.', b: [['Call 116 123', 'tel:116123', 1]] },
+    { t: 'Shout', n: 'Free, 24/7 text support. Text SHOUT to 85258.', b: [['Text 85258', 'sms:85258?&body=SHOUT']] },
+  ] },
+  IE: { name: 'Ireland', emergency: '112 or 999', lines: [
+    { t: 'Samaritans', n: 'Free, 24/7. Call 116 123.', b: [['Call 116 123', 'tel:116123', 1]] },
+    { t: '50808 text service', n: 'Free, 24/7 text support. Text HELLO to 50808.', b: [['Text 50808', 'sms:50808?&body=HELLO']] },
+  ] },
+  AU: { name: 'Australia', emergency: '000', lines: [
+    { t: 'Lifeline', n: '24/7. Call 13 11 14, or text 0477 13 11 14.', b: [['Call 13 11 14', 'tel:131114', 1], ['Text', 'sms:0477131114']] },
+    { t: 'Suicide Call Back Service', n: 'Free counselling by phone, 24/7. Call 1300 659 467.', b: [['Call', 'tel:1300659467']] },
+  ] },
+  NZ: { name: 'New Zealand', emergency: '111', lines: [
+    { t: '1737, Need to talk?', n: 'Free call or text 1737, 24/7.', b: [['Call 1737', 'tel:1737', 1], ['Text 1737', 'sms:1737']] },
+  ] },
+};
+
+const PLAN_FIELDS = [
+  { k: 'warning', l: 'My warning signs', h: 'Thoughts, feelings or situations that tell me things are getting worse' },
+  { k: 'coping', l: 'Things I can do on my own', h: 'Ways to calm down or take my mind off things' },
+  { k: 'people', l: 'People and places that help me feel less alone', h: 'Friends, family, or places where I can be around others' },
+  { k: 'help', l: 'People I can ask for help', h: 'Names and phone numbers' },
+  { k: 'safe', l: 'Making my space safer', h: 'Steps I can take to stay safe' },
+  { k: 'reasons', l: 'What matters to me', h: 'Reasons to keep going' },
+];
+
+/* Soft check for worrying language. It only ever offers support; it never blocks or judges. */
+const CRISIS_RE = new RegExp([
+  'kill(ing)? myself', 'suicid\\w*', 'end (it all|my life|things)', 'want(ed)? to die', 'wanna die',
+  "(don'?t|do not) want to (be here|live|exist|be alive)", 'better off (dead|without me)',
+  '(hurt|harm|cut) myself', 'self[- ]?harm', 'no reason to (live|go on)', "can'?t go on", 'take my own life',
+].join('|'), 'i');
+
 /* ---------- storage ---------- */
 /* Rebuild a clean data object from untrusted input (storage or a restored file).
    Bad entries are dropped so one corrupt record can never break the app. */
@@ -48,6 +93,13 @@ function clean(d) {
       c.name.trim() && /^[+\d][\d\s().-]{2,29}$/.test(c.phone.trim())) {
     out.contact = { name: c.name.trim().slice(0, 60), phone: c.phone.trim() };
   }
+  if (d.plan && typeof d.plan === 'object') {
+    const plan = {};
+    PLAN_FIELDS.forEach(f => { const v = str(d.plan[f.k], 1500).trim(); if (v) plan[f.k] = v; });
+    if (Object.keys(plan).length) out.plan = plan;
+  }
+  if (typeof d.region === 'string' && (REGIONS[d.region] || d.region === 'OTHER')) out.region = d.region;
+  if (d.seenWelcome === true) out.seenWelcome = true;
   if (num(d.lastBackup)) out.lastBackup = d.lastBackup;
   return out;
 }
@@ -74,24 +126,83 @@ function fmt(ts) {
   return new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function region() {
+  if (db.region && (REGIONS[db.region] || db.region === 'OTHER')) return db.region;
+  const part = (navigator.language || '').split('-')[1];
+  const r = part && part.toUpperCase();
+  return REGIONS[r] ? r : 'OTHER';
+}
+function hasPlan() { return !!(db.plan && Object.keys(db.plan).length); }
 
 /* ---------- router ---------- */
 let current = 'today';
 let cleanup = null;
+let care = false; // show the gentle "support is here" note after worrying language
 function go(tab) {
   if (cleanup) { cleanup(); cleanup = null; }
   current = tab;
+  const hl = tab === 'plan' ? 'help' : tab;
   document.querySelectorAll('.tabs button').forEach(b => {
-    const on = b.dataset.tab === tab;
+    const on = b.dataset.tab === hl;
     b.classList.toggle('on', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
-  ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, more: viewMore }[tab] || viewToday)();
+  if (!db.seenWelcome && tab === 'today') viewWelcome();
+  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, more: viewMore }[tab] || viewToday)();
   window.scrollTo(0, 0);
   view.focus({ preventScroll: true });
 }
 document.querySelectorAll('[data-tab]').forEach(el =>
   el.addEventListener('click', e => { e.preventDefault(); go(el.dataset.tab); }));
+function wireLinks() {
+  view.querySelectorAll('[data-tab]:not(button)').forEach(el =>
+    el.addEventListener('click', e => { e.preventDefault(); go(el.dataset.tab); }));
+}
+
+/* ---------- Welcome (first run) ---------- */
+function viewWelcome() {
+  view.innerHTML = `
+    <h2>Welcome to Struggle</h2>
+    <div class="card">
+      <p>A quiet place to check in with yourself, write things down, and find ways to feel a little steadier.</p>
+      <ul class="plain">
+        <li><strong>Private.</strong> Everything stays on this device. No account, no uploads.</li>
+        <li><strong>Not therapy.</strong> Struggle is a self-help tool, not medical care or emergency help.</li>
+        <li><strong>Help is always close.</strong> The orange <em>Need help now?</em> button at the top opens crisis lines and your safety plan from any screen.</li>
+      </ul>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" id="start">Get started</button>
+        <button id="wHelp">See where to get help</button>
+      </div>
+    </div>`;
+  $('#start').addEventListener('click', () => { db.seenWelcome = true; save(); go('today'); });
+  $('#wHelp').addEventListener('click', () => { db.seenWelcome = true; save(); go('help'); });
+}
+
+/* ---------- gentle notes ---------- */
+function careBanner() {
+  if (!care) return '';
+  return `<div class="banner" role="status">
+    <p><strong>Thank you for writing that down.</strong> It sounds like you're carrying a lot of pain right now. You don't have to handle it alone.</p>
+    <div class="row">
+      <button class="primary" data-care="help">See ways to get support</button>
+      ${hasPlan() ? '<button data-care="plan">Open my safety plan</button>' : ''}
+      <button data-care="dismiss">Not right now</button>
+    </div></div>`;
+}
+function patternNote() {
+  const last = db.moods.slice().sort((a, b) => a.ts - b.ts).slice(-3);
+  if (last.length < 3 || !last.every(m => m.mood <= 2)) return '';
+  if (new Set(last.map(m => dayKey(new Date(m.ts)))).size < 2) return '';
+  if (Date.now() - last[2].ts > 3 * 864e5) return '';
+  return `<div class="banner">The last few check-ins have been hard, and that's real. Talking with someone you trust, or a professional, can help. <a href="#help" data-tab="help">See ways to get support</a>.</div>`;
+}
+function backupNote() {
+  const n = db.moods.length + db.journal.length;
+  const stale = !db.lastBackup || Date.now() - db.lastBackup > 14 * 864e5;
+  if (n < 3 || !stale) return '';
+  return '<div class="banner">Your entries live only on this device. <a href="#more" data-tab="more">Download a backup</a> so you don\'t lose them.</div>';
+}
 
 /* ---------- Today / mood ---------- */
 function viewToday() {
@@ -99,7 +210,7 @@ function viewToday() {
   const feelings = new Set();
   view.innerHTML = `
     <h2>How are you doing?</h2>
-    ${backupNote()}
+    ${careBanner()}${patternNote()}${backupNote()}
     <div class="card">
       <div class="moods" role="group" aria-label="Mood">
         ${MOODS.map(m => `<button data-v="${m.v}" aria-pressed="false"><span class="e" aria-hidden="true">${m.e}</span>${m.l}</button>`).join('')}
@@ -115,13 +226,15 @@ function viewToday() {
     </div>
     <div class="card"><h3>Last 14 days</h3>${chart()}</div>
     <div class="card"><h3>Recent check-ins</h3>${recentMoods()}</div>`;
+  wireLinks();
   view.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => {
     mood = +b.dataset.v;
     view.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (mood <= 2) $('#moodMsg').innerHTML = 'That sounds hard. If it feels like too much, <a href="#help" data-tab="help">help is a tap away</a>.';
-    wireLinks();
+    if (mood <= 2) {
+      $('#moodMsg').innerHTML = 'That sounds hard. If it feels like too much, <a href="#help" data-tab="help">help is a tap away</a>.';
+      wireLinks();
+    }
   }));
-  wireLinks();
   view.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => {
     const f = b.dataset.f;
     feelings.has(f) ? feelings.delete(f) : feelings.add(f);
@@ -129,19 +242,11 @@ function viewToday() {
   }));
   $('#saveMood').addEventListener('click', () => {
     if (!mood) { $('#moodMsg').textContent = 'Pick how you feel first.'; return; }
-    db.moods.push({ id: uid(), ts: Date.now(), mood, feelings: [...feelings], note: $('#note').value.trim() });
+    const note = $('#note').value.trim();
+    db.moods.push({ id: uid(), ts: Date.now(), mood, feelings: [...feelings], note });
+    if (CRISIS_RE.test(note)) care = true;
     if (save()) viewToday();
   });
-}
-function backupNote() {
-  const n = db.moods.length + db.journal.length;
-  const stale = !db.lastBackup || Date.now() - db.lastBackup > 14 * 864e5;
-  if (n < 3 || !stale) return '';
-  return '<div class="banner">Your entries live only on this device. <a href="#more" data-tab="more">Download a backup</a> so you don\'t lose them.</div>';
-}
-function wireLinks() {
-  view.querySelectorAll('[data-tab]:not(button)').forEach(el =>
-    el.addEventListener('click', e => { e.preventDefault(); go(el.dataset.tab); }));
 }
 function recentMoods() {
   const items = db.moods.slice(-5).reverse();
@@ -177,7 +282,7 @@ function chart() {
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mood over the last 14 days, average ${mean} out of 5">
       <g stroke="var(--line)" stroke-width="1">${[1, 3, 5].map(v => `<line x1="${px}" x2="${W - px}" y1="${y(v)}" y2="${y(v)}"/>`).join('')}</g>
       <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${dots}</svg>
-    <p class="muted">Average ${mean} / 5 across ${total.length} check-in${total.length === 1 ? '' : 's'}. Higher is better.</p>`;
+    <p class="muted">Average ${mean} out of 5 across ${total.length} check-in${total.length === 1 ? '' : 's'}. Ups and downs are normal.</p>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-del-mood]');
@@ -190,6 +295,12 @@ document.addEventListener('click', e => {
     db.journal = db.journal.filter(x => x.id !== j.dataset.delJ);
     if (save()) viewJournal();
   }
+  const c = e.target.closest('[data-care]');
+  if (c) {
+    const a = c.dataset.care;
+    care = false;
+    go(a === 'dismiss' ? current : a === 'plan' ? 'plan' : 'help');
+  }
 });
 
 /* ---------- Journal ---------- */
@@ -197,6 +308,7 @@ function viewJournal() {
   const prompt = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
   view.innerHTML = `
     <h2>Journal</h2>
+    ${careBanner()}
     <div class="card">
       <p class="muted" id="promptText">${esc(prompt)}</p>
       <label for="jtext" class="muted">Write freely. It stays on this device.</label>
@@ -221,6 +333,7 @@ function viewJournal() {
     const text = $('#jtext').value.trim();
     if (!text) { $('#jMsg').textContent = 'Write something first.'; return; }
     db.journal.push({ id: uid(), ts: Date.now(), prompt: $('#promptText').textContent, text });
+    if (CRISIS_RE.test(text)) care = true;
     if (save()) viewJournal();
   });
 }
@@ -275,40 +388,58 @@ function viewCope() {
 }
 
 /* ---------- Help ---------- */
+function lineCard(l) {
+  return `<div class="card"><div class="resource"><div><h3>${esc(l.t)}</h3><p class="muted">${esc(l.n)}</p></div>
+    <div class="row">${l.b.map(([lab, href, p]) => `<a class="btn${p ? ' primary' : ''}" href="${href}">${esc(lab)}</a>`).join('')}</div></div></div>`;
+}
+function planSummary() {
+  if (!hasPlan()) {
+    return `<div class="card"><h3>My safety plan</h3>
+      <p class="muted">A short list you write while you're feeling calmer, for the harder moments: your warning signs, what helps, and who to reach out to. It stays on this device.</p>
+      <a class="btn primary" href="#plan" data-tab="plan">Create my safety plan</a></div>`;
+  }
+  return `<div class="card"><h3>My safety plan</h3>
+    ${PLAN_FIELDS.filter(f => db.plan[f.k]).map(f =>
+      `<div class="entry"><div class="meta">${esc(f.l)}</div><p>${esc(db.plan[f.k])}</p></div>`).join('')}
+    <a class="btn" href="#plan" data-tab="plan">Edit my plan</a></div>`;
+}
 function viewHelp() {
+  const rg = region();
+  const R = REGIONS[rg];
+  const em = R ? R.emergency : 'your local emergency number';
   view.innerHTML = `
     <h2>Get help now</h2>
-    <div class="banner"><strong>If you might act on thoughts of harming yourself, or someone is in immediate danger, call your local emergency number (911 in the US) now.</strong></div>
-    <div class="card"><div class="resource"><div><h3>988 Suicide &amp; Crisis Lifeline</h3>
-      <p class="muted">US. Free, 24/7. Call or text 988.</p></div>
-      <div class="row"><a class="btn primary" href="tel:988">Call 988</a><a class="btn" href="sms:988">Text 988</a></div></div></div>
-    <div class="card"><div class="resource"><div><h3>Crisis Text Line</h3>
-      <p class="muted">US. Text HOME to 741741, 24/7.</p></div>
-      <a class="btn" href="sms:741741?&body=HOME">Text 741741</a></div></div>
-    <div class="card"><div class="resource"><div><h3>Veterans Crisis Line</h3>
-      <p class="muted">Dial 988, then press 1. Or text 838255.</p></div>
-      <a class="btn" href="sms:838255">Text 838255</a></div></div>
+    <div class="banner"><strong>If you might act on thoughts of harming yourself, or someone is in immediate danger, call ${esc(em)} (emergency services) now.</strong></div>
+    <label for="region" class="muted">Where are you?</label>
+    <select id="region">
+      ${Object.keys(REGIONS).map(k => `<option value="${k}"${rg === k ? ' selected' : ''}>${esc(REGIONS[k].name)}</option>`).join('')}
+      <option value="OTHER"${rg === 'OTHER' ? ' selected' : ''}>Somewhere else</option>
+    </select>
+    <div style="height:12px"></div>
+    ${R ? R.lines.map(lineCard).join('') : ''}
+    <div class="card"><h3>${R ? 'More countries and options' : 'Find a helpline near you'}</h3>
+      <p>Find a free, confidential helpline in almost any country at <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a>.</p></div>
+    ${planSummary()}
     <h2 style="margin-top:1.2em">Talk with real people</h2>
     <p class="muted">These are run by trained staff and volunteers, not by Struggle. They are for support, not emergencies. In a crisis, use the options above.</p>
+    ${rg === 'US' ? `
     <div class="card"><div class="resource"><div><h3>NAMI HelpLine</h3>
-      <p class="muted">US. Peer-run information and support. Call 1-800-950-6264, weekdays. Or text HELPLINE to 62640.</p></div>
+      <p class="muted">Peer-run information and support. Call 1-800-950-6264, weekdays. Or text HELPLINE to 62640.</p></div>
       <div class="row"><a class="btn" href="tel:18009506264">Call</a><a class="btn" href="sms:62640?&body=HELPLINE">Text</a></div></div></div>
     <div class="card"><div class="resource"><div><h3>Warmlines</h3>
-      <p class="muted">Free peer-support phone lines for when you need to talk but are not in crisis. Find one near you.</p></div>
+      <p class="muted">Free peer-support phone lines for when you need to talk but are not in crisis.</p></div>
       <a class="btn" href="https://warmline.org" target="_blank" rel="noopener noreferrer">Find a warmline</a></div></div>
     <div class="card"><div class="resource"><div><h3>Peer support groups</h3>
       <p class="muted">Find free online and local groups through Mental Health America.</p></div>
-      <a class="btn" href="https://mhanational.org/find-support-groups" target="_blank" rel="noopener noreferrer">Find a group</a></div></div>
+      <a class="btn" href="https://mhanational.org/find-support-groups" target="_blank" rel="noopener noreferrer">Find a group</a></div></div>` : ''}
     <div class="card"><div class="resource"><div><h3>7 Cups</h3>
       <p class="muted">Free chat with trained volunteer listeners. Not for crises.</p></div>
       <a class="btn" href="https://www.7cups.com" target="_blank" rel="noopener noreferrer">Open 7 Cups</a></div></div>
-    <div class="card"><h3>Outside the US</h3>
-      <p>Find a helpline in your country at <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a>.</p></div>
-    <div class="card"><h3>Your own contacts</h3>
+    <div class="card"><h3>Your own contact</h3>
       <p class="muted">Add a person you trust. It stays on this device.</p>
       ${db.contact ? `<p><strong>${esc(db.contact.name)}</strong></p><div class="row">
-        <a class="btn primary" href="tel:${encodeURIComponent(db.contact.phone)}">Call</a>
-        <a class="btn" href="sms:${encodeURIComponent(db.contact.phone)}">Text</a>
+        <a class="btn primary" href="tel:${esc(db.contact.phone.replace(/[^\d+]/g, ''))}">Call</a>
+        <a class="btn" href="sms:${esc(db.contact.phone.replace(/[^\d+]/g, ''))}">Text</a>
         <button id="rmContact" class="danger">Remove</button></div>`
       : `<label class="muted" for="cName">Name</label><input type="text" id="cName" maxlength="60">
          <label class="muted" for="cPhone">Phone</label><input type="text" id="cPhone" inputmode="tel" maxlength="30">
@@ -316,15 +447,42 @@ function viewHelp() {
          <p id="cMsg" class="muted" role="status"></p>`}
     </div>
     <p class="muted">Struggle is a self-help tool. It is not therapy, a diagnosis, or emergency care.</p>`;
+  wireLinks();
+  $('#region').addEventListener('change', e => { db.region = e.target.value; if (save()) viewHelp(); });
   const add = $('#addContact');
   if (add) add.addEventListener('click', () => {
     const name = $('#cName').value.trim(), phone = $('#cPhone').value.trim();
-    if (!name || !/^[+\d][\d\s().-]{2,}$/.test(phone)) { $('#cMsg').textContent = 'Enter a name and a valid phone number.'; return; }
+    if (!name || !/^[+\d][\d\s().-]{2,29}$/.test(phone)) { $('#cMsg').textContent = 'Enter a name and a valid phone number.'; return; }
     db.contact = { name, phone };
     if (save()) viewHelp();
   });
   const rm = $('#rmContact');
   if (rm) rm.addEventListener('click', () => { delete db.contact; if (save()) viewHelp(); });
+}
+
+/* ---------- Safety plan ---------- */
+function viewPlan() {
+  const p = db.plan || {};
+  view.innerHTML = `
+    <h2>My safety plan</h2>
+    <p class="muted">Fill this in when you're feeling steadier, so it's ready on harder days. Write only what you want to. Everything stays on this device. It is a personal tool, not a substitute for professional care, and it helps to share it with someone you trust.</p>
+    <div class="card">
+      ${PLAN_FIELDS.map(f => `
+        <label for="pl-${f.k}"><strong>${esc(f.l)}</strong></label>
+        <p class="muted" style="margin:0 0 4px">${esc(f.h)}</p>
+        <textarea id="pl-${f.k}" maxlength="1500" style="margin-bottom:14px">${esc(p[f.k] || '')}</textarea>`).join('')}
+      <div class="row">
+        <button class="primary" id="savePlan">Save plan</button>
+        <button id="cancelPlan">Cancel</button>
+      </div>
+    </div>`;
+  $('#savePlan').addEventListener('click', () => {
+    const plan = {};
+    PLAN_FIELDS.forEach(f => { const v = $('#pl-' + f.k).value.trim(); if (v) plan[f.k] = v; });
+    if (Object.keys(plan).length) db.plan = plan; else delete db.plan;
+    if (save()) go('help');
+  });
+  $('#cancelPlan').addEventListener('click', () => go('help'));
 }
 
 /* ---------- More: privacy, export, delete ---------- */
@@ -341,7 +499,7 @@ function viewMore() {
       <button id="imp">Restore from backup</button></div>
       <input type="file" id="file" accept="application/json" class="hidden"></div>
     <div class="card"><h3>Delete everything</h3>
-      <p class="muted">Permanently removes all check-ins, journal entries and your contact from this device.</p>
+      <p class="muted">Permanently removes all check-ins, journal entries, your safety plan and your contact from this device.</p>
       <button class="danger" id="wipe">Delete all my data</button></div>`;
   $('#exp').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
@@ -362,7 +520,7 @@ function viewMore() {
         const skipped = d.moods.length + d.journal.length - c.moods.length - c.journal.length;
         if (!confirm('Replace the data on this device with this backup (' + c.moods.length + ' check-ins, ' +
             c.journal.length + ' journal entries)?' + (skipped ? ' ' + skipped + ' damaged entries will be skipped.' : ''))) return;
-        db = c;
+        db = c; db.seenWelcome = true;
         if (save()) go('today');
       } catch (err) { alert('That file is not a valid Struggle backup.'); }
     };
@@ -370,7 +528,7 @@ function viewMore() {
   });
   $('#wipe').addEventListener('click', () => {
     if (confirm('Permanently delete ALL your data on this device? This cannot be undone.')) {
-      localStorage.removeItem(KEY); db = { moods: [], journal: [] }; go('today');
+      localStorage.removeItem(KEY); db = { moods: [], journal: [], seenWelcome: true }; save(); go('today');
     }
   });
 }
