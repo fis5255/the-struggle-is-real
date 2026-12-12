@@ -62,11 +62,16 @@ const PLAN_FIELDS = [
 ];
 
 /* Soft check for worrying language. It only ever offers support; it never blocks or judges. */
-const CRISIS_RE = new RegExp([
-  'kill(ing)? myself', 'suicid\\w*', 'end (it all|my life|things)', 'want(ed)? to die', 'wanna die',
-  "(don'?t|do not) want to (be here|live|exist|be alive)", 'better off (dead|without me)',
+const CRISIS_PATTERN = new RegExp([
+  'kill(ing)? myself', 'suicid\\w*', 'end (it all|my life)', 'ending my life', 'want(ed)? to die', 'wanna die',
+  "(don'?t|do not) want to (be here|live|exist|be alive|wake up)", 'better off (dead|without me)',
   '(hurt|harm|cut) myself', 'self[- ]?harm', 'no reason to (live|go on)', "can'?t go on", 'take my own life',
+  'no point (in )?(living|going on|being here)', 'not worth living', 'wish i (was|were) dead',
+  "wish i (was|were)n'?t (here|alive|born)", "(nobody|no one) would (even )?miss me",
+  "can'?t (do this|take this|take it) anymore",
 ].join('|'), 'i');
+/* iPhone keyboards type curly apostrophes, so normalise them before matching. */
+const CRISIS_RE = { test: t => CRISIS_PATTERN.test(String(t).replace(/[‘’ʼ]/g, "'")) };
 
 /* ---------- storage ---------- */
 /* Rebuild a clean data object from untrusted input (storage or a restored file).
@@ -483,8 +488,6 @@ function viewCope() {
   view.innerHTML = `
     <h2>Coping tools</h2>
     ${letOutCard()}
-    ${helpsCard()}
-    ${exercisesCard()}
     <div class="card">
       <h3>Guided breathing</h3>
       <label for="bPattern" class="muted">Pattern</label>
@@ -497,6 +500,7 @@ function viewCope() {
       <p id="bLive" class="muted" role="status" style="text-align:center"></p>
       <div class="row" style="justify-content:center"><button class="primary" id="bToggle">Start</button></div>
     </div>
+    ${exercisesCard()}
     <div class="card">
       <h3>5-4-3-2-1 grounding</h3>
       <p class="muted">Look around and name, slowly:</p>
@@ -513,7 +517,8 @@ function viewCope() {
       <li>What evidence supports it, and what doesn't?</li>
       <li>What would I tell a friend who had this thought?</li></ol>
       <p class="muted">Try writing your answers in the <a href="#journal" data-tab="journal">journal</a>.</p>
-    </div>`;
+    </div>
+    ${helpsCard()}`;
   wireLinks();
   const addHelp = t => {
     t = t.trim().slice(0, 100);
@@ -796,8 +801,8 @@ const EXERCISES = [
     'Open your eyes slowly and notice the room around you.'] },
 ];
 function exercisesCard() {
-  return `<div class="card"><h3>Guided exercises</h3>
-    ${EXERCISES.map(x => `<div class="resource" style="padding:8px 0"><div><strong>${esc(x.t)}</strong>
+  return `<div class="card exlist"><h3>Guided exercises</h3>
+    ${EXERCISES.map(x => `<div class="resource"><div><strong>${esc(x.t)}</strong>
       <div class="muted">${esc(x.d)}</div></div><button data-ex="${x.id}">Start</button></div>`).join('')}</div>`;
 }
 function viewExercise(id, i = 0) {

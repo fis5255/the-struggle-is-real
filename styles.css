@@ -1,11 +1,11 @@
 :root{
   --bg:#f5f3ee; --card:#ffffff; --ink:#1f2a44; --muted:#5d6678; --line:#dcd8cf;
-  --accent:#3d5a80; --accent-ink:#fff; --warm:#c8553d; --ok:#2f7d5b;
+  --accent:#3d5a80; --accent-ink:#fff; --warm:#b8452d; --warm-ink:#fff; --ok:#2f7d5b;
   --r:16px;
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#141a2b; --card:#1d2540; --ink:#eef0f6; --muted:#a7afc4; --line:#2e3858;
-    --accent:#8fb3e8; --accent-ink:#0f1627; --warm:#ff8a70; --ok:#6fcf9f;}
+    --accent:#8fb3e8; --accent-ink:#0f1627; --warm:#ff8a70; --warm-ink:#2a0f08; --ok:#6fcf9f;}
 }
 *{box-sizing:border-box}
 a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
@@ -26,6 +26,15 @@ body{margin:0;background:var(--bg);color:var(--ink);
 }
 body{min-height:100vh}
 .top h1{margin:0;font-size:1.5rem;letter-spacing:.02em}
+/* Signature-style wordmark: uses handwriting fonts already on the device, with a flourish underneath */
+.wordmark,.lock-box h1{font-family:"Snell Roundhand","Segoe Script","Bradley Hand","Lucida Handwriting","Brush Script MT",cursive;
+  font-weight:400;letter-spacing:0;line-height:1.1}
+.top h1.wordmark{font-size:2.1rem;display:inline-block;transform:rotate(-2deg);transform-origin:left bottom}
+.wordmark span{display:block}
+.swoosh{display:block;width:100%;height:9px;margin-top:-2px;color:var(--warm)}
+.lock-box h1{font-size:2.4rem}
+.wordmark small{display:block;margin-top:3px;font:600 .62rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);transform:rotate(2deg);transform-origin:left top}
 .greet{margin:6px 0 0;color:var(--muted);font-size:1.05rem}
 .card.warm{border-left:5px solid var(--accent);animation:rise .35s ease both}
 .card{animation:rise .3s ease both}
@@ -34,7 +43,7 @@ body{min-height:100vh}
 html[data-motion=reduce] .card,html[data-motion=reduce] .card.warm{animation:none}
 .moods button{transition:transform .12s ease,background-color .12s ease}
 .moods button:active{transform:scale(.96)}
-.help-btn{background:var(--warm);color:#fff;text-decoration:none;padding:8px 14px;
+.help-btn{background:var(--warm);color:var(--warm-ink);text-decoration:none;padding:8px 14px;
   border-radius:999px;font-weight:600;font-size:.9rem}
 main{max-width:640px;margin:0 auto;padding:4px 18px 24px;outline:none}
 h2{font-size:1.3rem;margin:.4em 0 .5em}
@@ -95,6 +104,18 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin:0 8px 0
 label{cursor:pointer}
 details{margin-top:14px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+
+/* Tidy lists and wide screens */
+.exlist .resource{padding:12px 0;border-top:1px solid var(--line)}
+.exlist h3+.resource{border-top:0}
+.exlist .resource button{flex:0 0 auto;min-width:76px}
+.card h3{font-size:1.1rem}
+.tabs{justify-content:center}
+.tabs button{max-width:140px}
+@media (min-width:700px){
+  main,.top{max-width:680px}
+  .moods button{padding:14px 4px}
+}
 
 /* Venting and conversation */
 textarea.fade{opacity:0;filter:blur(6px);transition:opacity .7s ease,filter .7s ease}
