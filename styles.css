@@ -169,3 +169,42 @@ details summary{cursor:pointer;color:var(--accent);margin-top:.5em}
 .linkbtn{background:none;border:0;padding:4px 8px 4px 0;font-size:.85em;color:var(--accent);text-decoration:underline;min-height:32px}
 
 .hardbtn{display:block;text-align:center;background:var(--warm);color:var(--warm-ink);border-color:var(--warm);font-weight:600}
+
+/* ---------- Polish pass ---------- */
+:root{--shadow:0 1px 2px rgba(20,28,50,.05),0 8px 22px -10px rgba(20,28,50,.18)}
+@media (prefers-color-scheme:dark){:root{--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 24px -12px rgba(0,0,0,.6)}}
+body{background-image:radial-gradient(120% 60% at 50% -10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%);background-repeat:no-repeat}
+h2{font-size:1.5rem;letter-spacing:-.015em;line-height:1.2;margin:.5em 0 .6em}
+h3{letter-spacing:-.005em}
+.card{box-shadow:var(--shadow);border-radius:20px;padding:18px}
+.card.soft{box-shadow:none}
+main#view{animation:viewIn .28s ease both}
+@keyframes viewIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+html[data-motion=reduce] main#view{animation:none}
+@media (prefers-reduced-motion:reduce){main#view{animation:none}}
+button,.btn{transition:transform .12s ease,box-shadow .15s ease,background-color .15s ease}
+button:active,.btn:active{transform:scale(.97)}
+button.primary,.btn.primary{box-shadow:0 6px 16px -8px color-mix(in srgb,var(--accent) 70%,transparent);padding:13px 20px}
+.moods{gap:10px}
+.moods button{border-radius:16px;padding:12px 2px;box-shadow:0 1px 2px rgba(20,28,50,.05)}
+.moods button .e{font-size:2rem}
+.moods button[aria-pressed=true]{transform:translateY(-3px);box-shadow:0 10px 20px -10px var(--accent)}
+.tags button[aria-pressed=true]{box-shadow:0 4px 10px -6px var(--accent)}
+.hardbtn{background:var(--card);color:var(--warm);border:1.5px solid var(--warm);font-weight:600;
+  border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;text-align:left}
+.hardbtn{display:flex!important;justify-content:space-between;align-items:center;gap:10px}.hardbtn::after{content:"\203A";font-size:1.6rem;line-height:1}
+.tabs{background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;font-size:.72rem;letter-spacing:.02em;box-shadow:none!important}
+.tabs button .ti{display:block;transition:transform .15s ease}
+.tabs button.on{font-weight:700}
+.tabs button.on .ti{transform:translateY(-1px) scale(1.1)}
+.tabs button.on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:0 0 4px 4px;background:var(--accent)}
+.tabs button{position:relative}
+.top{backdrop-filter:blur(8px)}
+.greet{font-size:1.1rem;margin-top:10px}
+.banner{box-shadow:var(--shadow);border-radius:16px}
+.chart{filter:drop-shadow(0 4px 8px rgba(20,28,50,.08))}
+input[type=text],input[type=search],input[type=password],textarea,select{border-radius:14px}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+.breath{box-shadow:0 0 0 14px color-mix(in srgb,var(--accent) 16%,transparent),0 0 0 30px color-mix(in srgb,var(--accent) 8%,transparent)}
+::selection{background:color-mix(in srgb,var(--accent) 35%,transparent)}
