@@ -253,6 +253,20 @@ function viewHelp() {
     <div class="card"><div class="resource"><div><h3>Veterans Crisis Line</h3>
       <p class="muted">Dial 988, then press 1. Or text 838255.</p></div>
       <a class="btn" href="sms:838255">Text 838255</a></div></div>
+    <h2 style="margin-top:1.2em">Talk with real people</h2>
+    <p class="muted">These are run by trained staff and volunteers, not by Struggle. They are for support, not emergencies. In a crisis, use the options above.</p>
+    <div class="card"><div class="resource"><div><h3>NAMI HelpLine</h3>
+      <p class="muted">US. Peer-run information and support. Call 1-800-950-6264, weekdays. Or text HELPLINE to 62640.</p></div>
+      <div class="row"><a class="btn" href="tel:18009506264">Call</a><a class="btn" href="sms:62640?&body=HELPLINE">Text</a></div></div></div>
+    <div class="card"><div class="resource"><div><h3>Warmlines</h3>
+      <p class="muted">Free peer-support phone lines for when you need to talk but are not in crisis. Find one near you.</p></div>
+      <a class="btn" href="https://warmline.org" target="_blank" rel="noopener noreferrer">Find a warmline</a></div></div>
+    <div class="card"><div class="resource"><div><h3>Peer support groups</h3>
+      <p class="muted">Find free online and local groups through Mental Health America.</p></div>
+      <a class="btn" href="https://mhanational.org/find-support-groups" target="_blank" rel="noopener noreferrer">Find a group</a></div></div>
+    <div class="card"><div class="resource"><div><h3>7 Cups</h3>
+      <p class="muted">Free chat with trained volunteer listeners. Not for crises.</p></div>
+      <a class="btn" href="https://www.7cups.com" target="_blank" rel="noopener noreferrer">Open 7 Cups</a></div></div>
     <div class="card"><h3>Outside the US</h3>
       <p>Find a helpline in your country at <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a>.</p></div>
     <div class="card"><h3>Your own contacts</h3>
