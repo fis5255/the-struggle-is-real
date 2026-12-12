@@ -1,0 +1,66 @@
+:root{
+  --bg:#f5f3ee; --card:#ffffff; --ink:#1f2a44; --muted:#5d6678; --line:#dcd8cf;
+  --accent:#3d5a80; --accent-ink:#fff; --warm:#c8553d; --ok:#2f7d5b;
+  --r:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#141a2b; --card:#1d2540; --ink:#eef0f6; --muted:#a7afc4; --line:#2e3858;
+    --accent:#8fb3e8; --accent-ink:#0f1627; --warm:#ff8a70; --ok:#6fcf9f;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:14px 18px;max-width:640px;margin:0 auto}
+.top h1{margin:0;font-size:1.5rem;letter-spacing:.02em}
+.help-btn{background:var(--warm);color:#fff;text-decoration:none;padding:8px 14px;
+  border-radius:999px;font-weight:600;font-size:.9rem}
+main{max-width:640px;margin:0 auto;padding:4px 18px 24px;outline:none}
+h2{font-size:1.3rem;margin:.4em 0 .5em}
+h3{font-size:1.05rem;margin:0 0 .4em}
+p{margin:.4em 0 .8em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;margin:0 0 14px}
+.muted{color:var(--muted);font-size:.92rem}
+button,.btn{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);padding:12px 16px;min-height:48px}
+button.primary,.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+button.danger{color:var(--warm);border-color:var(--warm)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 14px}
+.moods button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:.78rem}
+.moods button .e{font-size:1.7rem;line-height:1}
+.moods button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+textarea,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea{min-height:110px;resize:vertical}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.tags button{min-height:40px;padding:6px 12px;border-radius:999px;font-size:.9rem}
+.tags button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;min-height:60px;font-size:.85rem;color:var(--muted)}
+.tabs button.on{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+.entry{border-top:1px solid var(--line);padding:12px 0}
+.entry:first-child{border-top:0}
+.entry .meta{font-size:.85rem;color:var(--muted)}
+.entry p{white-space:pre-wrap;margin:.3em 0}
+.chart{width:100%;height:150px;display:block}
+.breath-wrap{display:grid;place-items:center;padding:20px 0}
+.breath{width:150px;height:150px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;font-weight:700;transform:scale(.6);
+  transition:transform 4s ease-in-out}
+.breath.in{transform:scale(1)}
+.breath.hold{transform:scale(1);transition-duration:.3s}
+.breath.out{transform:scale(.6);transition-duration:6s}
+@media (prefers-reduced-motion:reduce){.breath{transition:none}}
+.resource{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.resource .btn{text-decoration:none;display:inline-flex;align-items:center}
+.banner{border-left:5px solid var(--warm);padding:12px 14px;background:var(--card);
+  border-radius:12px;margin-bottom:14px}
+.hidden{display:none}
+.step{font-size:1.1rem;padding:10px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border:0}

@@ -1,0 +1,13 @@
+{
+  "name": "Struggle",
+  "short_name": "Struggle",
+  "description": "A private mood tracker, journal and coping toolkit.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f3ee",
+  "theme_color": "#1f2a44",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
