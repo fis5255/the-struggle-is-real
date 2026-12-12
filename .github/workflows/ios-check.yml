@@ -19,6 +19,8 @@ jobs:
       - run: npx cap sync ios
       - name: Build for the iOS simulator (no signing)
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+          cd ios/App
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App \
             -sdk iphonesimulator -configuration Debug \
             CODE_SIGNING_ALLOWED=NO build
