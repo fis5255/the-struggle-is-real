@@ -62,7 +62,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{
 .moods button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:.78rem}
 .moods button .e{font-size:1.7rem;line-height:1}
 .moods button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
-textarea,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg);
+textarea,input[type=text],input[type=search],input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--bg);
   border:1px solid var(--line);border-radius:12px;padding:12px}
 textarea{min-height:110px;resize:vertical}
 select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);
@@ -117,6 +117,14 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   .moods button{padding:14px 4px}
 }
 
+/* Quiet support card */
+.card.soft{background:transparent;border-style:dashed}
+
+/* Voice input */
+.mic{min-height:40px;padding:6px 16px;border-radius:999px}
+.mic[aria-pressed=true]{background:var(--warm);color:var(--warm-ink);border-color:transparent;font-weight:600}
+.mic-msg{font-size:.88rem}
+
 /* Venting and conversation */
 textarea.fade{opacity:0;filter:blur(6px);transition:opacity .7s ease,filter .7s ease}
 .breath.rest{transform:scale(.6);transition-duration:.3s}
@@ -149,3 +157,7 @@ html[data-motion=reduce] .breath{transform:scale(.85)!important;transition:none!
   main{max-width:none;padding:0}
   .card{border:1px solid #bbb;break-inside:avoid-page}
 }
+
+.quote{font-size:1.1em;line-height:1.5;font-style:italic;margin:.2em 0 .8em}
+details ul{padding-left:1.2em;margin:.5em 0}
+details summary{cursor:pointer;color:var(--accent);margin-top:.5em}

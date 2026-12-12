@@ -3,6 +3,9 @@
    All data lives in this browser's localStorage. Nothing is sent anywhere. */
 
 const KEY = 'struggle.v1';
+/* Optional "support Struggle" link shown in More. Leave empty to hide the card.
+   Set it to your own donation page (it must start with https://). */
+const DONATE_URL = '';
 const MOODS = [
   { v: 1, e: '😣', l: 'Awful' },
   { v: 2, e: '😕', l: 'Low' },
@@ -126,6 +129,7 @@ function clean(d) {
   if (typeof d.region === 'string' && (REGIONS[d.region] || d.region === 'OTHER')) out.region = d.region;
   if (d.seenWelcome === true) out.seenWelcome = true;
   if (d.tipDismissed === true) out.tipDismissed = true;
+  if (d.voiceConsent === true) out.voiceConsent = true;
   if (typeof d.name === 'string' && d.name.trim()) out.name = d.name.trim().slice(0, 30);
   if (num(d.lastBackup)) out.lastBackup = d.lastBackup;
   return out;
@@ -170,8 +174,10 @@ let editingJ = null; // id of the journal entry being edited
 let thanks = 0;      // mood just saved, so Today can say thank you once
 function go(tab) {
   if (cleanup) { cleanup(); cleanup = null; }
+  stopMic();
   current = tab; rendered = true;
-  if (tab !== 'journal') editingJ = null;
+  if (tab !== 'journal') { editingJ = null; jQuery = ''; jLimit = 15; }
+  if (tab !== 'today') mLimit = 5;
   if (tab !== 'talk') convo.a = [];
   const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : (tab === 'vent' || tab === 'talk') ? 'cope' : tab;
   document.querySelectorAll('.tabs button').forEach(b => {
@@ -263,6 +269,42 @@ function ideaCard() {
   const i = Math.floor(Date.now() / 864e5) % IDEAS.length;
   return `<div class="card"><h3>A gentle idea for today</h3><p>${esc(IDEAS[i])}</p></div>`;
 }
+/* Original words of encouragement (no misattributed quotes). Honest, never "just be positive". */
+const QUOTES = [
+  'You do not have to feel okay to deserve care.',
+  'Hard days are not the same as a hard life. This one will pass.',
+  'Small steps still count as moving.',
+  'You have survived every bad day so far. That is a real record.',
+  'Rest is not giving up. It is how you keep going.',
+  'It is okay to ask for help. Needing people is part of being one.',
+  'Feelings are weather, not the whole sky.',
+  'You are allowed to take up space, even on a quiet day.',
+  'Progress is rarely a straight line. Dips do not erase it.',
+  'Be as patient with yourself as you would be with someone you love.',
+  'You do not have to figure out the whole year today. Just the next hour.',
+  'Doing the bare minimum on a hard day is still doing something.',
+  'Your worth is not measured by how productive you were.',
+  'Being gentle with yourself is a skill. Practice it.',
+  'Not every thought is true just because it is loud.',
+  'Reaching out takes courage. You already showed some by being here.',
+  'Healing is not tidy. Messy counts.',
+  'You can feel two things at once: tired and hopeful, sad and grateful.',
+  'One breath at a time is a perfectly good plan.',
+  'The fact that you are trying says something good about you.',
+  'Some days the win is simply getting through. That is enough.',
+  'You are more than your worst moments.',
+  'It is okay to start again as many times as you need.',
+  'Asking "what do I need right now?" is a kind question.',
+];
+let quoteOffset = 0;
+function quoteIndex() {
+  return (Math.floor(Date.now() / 864e5) * 7 + quoteOffset) % QUOTES.length;
+}
+function quoteCard() {
+  return `<div class="card soft"><h3>Something to hold onto</h3>
+    <p id="quoteText" class="quote" aria-live="polite">${esc(QUOTES[quoteIndex()])}</p>
+    <div class="row"><button id="nextQuote" type="button">Another one</button></div></div>`;
+}
 function daysShown() {
   const keys = new Set(db.moods.map(m => dayKey(new Date(m.ts))));
   let n = 0;
@@ -318,12 +360,6 @@ function weekCard() {
     ${top ? `<p class="muted">The feeling you mentioned most: ${esc(top[0])}.</p>` : ''}
     <p class="muted">Showing up for yourself counts, whatever the numbers say.</p></div>`;
 }
-function backupNote() {
-  const n = db.moods.length + db.journal.length;
-  const stale = !db.lastBackup || Date.now() - db.lastBackup > 14 * 864e5;
-  if (n < 3 || !stale) return '';
-  return '<div class="banner">Your entries live only on this device. <a href="#more" data-tab="more">Download a backup</a> so you don\'t lose them.</div>';
-}
 
 /* ---------- Today / mood ---------- */
 function viewToday() {
@@ -332,7 +368,7 @@ function viewToday() {
   view.innerHTML = `
     <p class="greet">${greeting()}</p>
     <h2>How are you doing?</h2>
-    ${thanksCard()}${careBanner()}${patternNote()}${installTip()}${backupNote()}
+    ${thanksCard()}${careBanner()}${patternNote()}${installTip()}
     <div class="card">
       <div class="moods" role="group" aria-label="Mood">
         ${MOODS.map(m => `<button data-v="${m.v}" aria-pressed="false"><span class="e" aria-hidden="true">${m.e}</span>${m.l}</button>`).join('')}
@@ -343,14 +379,21 @@ function viewToday() {
       </div>
       <label for="note" class="muted">A note (optional)</label>
       <textarea id="note" maxlength="1000" placeholder="Anything you want to remember about today"></textarea>
+      ${micButton('note')}
       <div class="row" style="margin-top:12px"><button class="primary" id="saveMood">Save check-in</button></div>
       <p id="moodMsg" class="muted" role="status"></p>
     </div>
+    ${quoteCard()}
     ${ideaCard()}
     <div class="card"><h3>Last 14 days</h3>${chart()}${daysShown()}</div>
     ${weekCard()}${insights()}
-    <div class="card"><h3>Recent check-ins</h3>${recentMoods()}</div>`;
-  wireLinks();
+    <div class="card"><h3>Recent check-ins</h3><div id="mlist">${recentMoods()}</div></div>`;
+  wireLinks(); wireMics();
+  const qn = view.querySelector('#nextQuote');
+  if (qn) qn.addEventListener('click', () => {
+    quoteOffset++;
+    view.querySelector('#quoteText').textContent = QUOTES[quoteIndex()];
+  });
   view.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => {
     mood = +b.dataset.v;
     view.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -377,7 +420,7 @@ function viewToday() {
   });
 }
 function recentMoods() {
-  const items = db.moods.slice(-5).reverse();
+  const items = db.moods.slice(-mLimit).reverse();
   if (!items.length) return '<p class="muted">No check-ins yet. Your first one takes ten seconds.</p>';
   return items.map(m => {
     const mo = MOODS[m.mood - 1];
@@ -385,7 +428,7 @@ function recentMoods() {
       <div><span aria-hidden="true">${mo.e}</span> <strong>${mo.l}</strong>${m.feelings.length ? ' · ' + m.feelings.map(esc).join(', ') : ''}</div>
       ${m.note ? `<p>${esc(m.note)}</p>` : ''}
       <button class="danger" data-del-mood="${m.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Delete</button></div>`;
-  }).join('');
+  }).join('') + (db.moods.length > mLimit ? '<button data-more-moods>Show older check-ins</button>' : '');
 }
 function chart(n = 14) {
   const days = [];
@@ -429,6 +472,7 @@ document.addEventListener('click', e => {
     care = false;
     go(a === 'dismiss' ? current : a === 'plan' ? 'plan' : 'help');
   }
+  if (e.target.closest('[data-more-moods]')) { mLimit += 10; $('#mlist').innerHTML = recentMoods(); }
   if (e.target.closest('[data-tip]')) { db.tipDismissed = true; if (save()) go(current); }
   const ej = e.target.closest('[data-edit-j]');
   if (ej) { editingJ = ej.dataset.editJ; viewJournal(); }
@@ -445,6 +489,35 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- Journal ---------- */
+let jQuery = '', jLimit = 15, mLimit = 5;
+function entryHtml(j) {
+  return `<div class="entry"><div class="meta">${fmt(j.ts)}${j.prompt ? ' · ' + esc(j.prompt) : ''}</div>
+    ${editingJ === j.id ? `<textarea id="ej" maxlength="10000" style="min-height:120px">${esc(j.text)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="primary" data-save-j="${j.id}">Save</button><button data-cancel-j>Cancel</button></div>`
+    : `<p>${esc(j.text)}</p>
+    <div class="row"><button data-edit-j="${j.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Edit</button>
+    <button class="danger" data-del-j="${j.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Delete</button></div>`}</div>`;
+}
+function journalList() {
+  if (!db.journal.length) return '<p class="muted">Nothing here yet.</p>';
+  const q = jQuery.trim().toLowerCase();
+  const all = db.journal.slice().reverse()
+    .filter(j => !q || j.text.toLowerCase().includes(q) || (j.prompt || '').toLowerCase().includes(q));
+  if (!all.length) return '<p class="muted">No entries match that search.</p>';
+  const shown = all.slice(0, jLimit);
+  return shown.map(entryHtml).join('') +
+    (all.length > shown.length ? `<button id="jMore">Show older entries (${all.length - shown.length} more)</button>` : '');
+}
+function wireJournalList() {
+  const refresh = () => { $('#jlist').innerHTML = journalList(); wireJournalList(); };
+  const s = $('#jsearch');
+  if (s && !s.dataset.wired) {
+    s.dataset.wired = '1';
+    s.addEventListener('input', e => { jQuery = e.target.value; jLimit = 15; refresh(); });
+  }
+  const m = $('#jMore');
+  if (m) m.addEventListener('click', () => { jLimit += 15; refresh(); });
+}
 function viewJournal() {
   const prompt = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
   view.innerHTML = `
@@ -455,6 +528,7 @@ function viewJournal() {
       <label for="jtext" class="muted">Write freely. It stays on this device.</label>
       <p class="muted" style="margin:4px 0 8px">Tip: tap the microphone on your keyboard to speak instead of typing.</p>
       <textarea id="jtext" style="min-height:160px" maxlength="10000"></textarea>
+      ${micButton('jtext')}
       <div class="row" style="margin-top:12px">
         <button class="primary" id="saveJ">Save entry</button>
         <button id="newPrompt">Another prompt</button>
@@ -462,15 +536,12 @@ function viewJournal() {
       <p id="jMsg" class="muted" role="status"></p>
     </div>
     <div class="card"><h3>Past entries</h3>
-      ${db.journal.length ? db.journal.slice().reverse().map(j => `
-        <div class="entry"><div class="meta">${fmt(j.ts)}${j.prompt ? ' · ' + esc(j.prompt) : ''}</div>
-        ${editingJ === j.id ? `<textarea id="ej" maxlength="10000" style="min-height:120px">${esc(j.text)}</textarea>
-          <div class="row" style="margin-top:8px"><button class="primary" data-save-j="${j.id}">Save</button><button data-cancel-j>Cancel</button></div>`
-        : `<p>${esc(j.text)}</p>
-        <div class="row"><button data-edit-j="${j.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Edit</button>
-        <button class="danger" data-del-j="${j.id}" style="min-height:36px;padding:4px 10px;font-size:.85rem">Delete</button></div>`}</div>`).join('')
-        : '<p class="muted">Nothing here yet.</p>'}
+      ${db.journal.length > 5 ? `<label for="jsearch" class="muted">Search your entries</label>
+        <input type="search" id="jsearch" placeholder="Search" autocomplete="off" value="${esc(jQuery)}" style="margin-bottom:8px">` : ''}
+      <div id="jlist">${journalList()}</div>
     </div>`;
+  wireMics();
+  wireJournalList();
   $('#newPrompt').addEventListener('click', () => {
     $('#promptText').textContent = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
   });
@@ -581,6 +652,34 @@ function planSummary() {
       `<div class="entry"><div class="meta">${esc(f.l)}</div><p>${esc(db.plan[f.k])}</p></div>`).join('')}
     <a class="btn" href="#plan" data-tab="plan">Edit my plan</a></div>`;
 }
+/* Directory links only. Nothing is sent from the app: no location, no data. */
+const FINDERS = {
+  US: [['Psychology Today: find a therapist', 'https://www.psychologytoday.com/us/therapists'],
+       ['Open Path: lower-cost therapy', 'https://openpathcollective.org'],
+       ['FindTreatment.gov (SAMHSA)', 'https://findtreatment.gov']],
+  CA: [['Psychology Today: find a therapist', 'https://www.psychologytoday.com/ca/therapists'],
+       ['Open Path: lower-cost therapy', 'https://openpathcollective.org']],
+  GB: [['NHS talking therapies (self-refer)', 'https://www.nhs.uk/service-search/mental-health/find-an-nhs-talking-therapies-service/'],
+       ['BACP: find a therapist', 'https://www.bacp.co.uk/search/Therapists']],
+  NZ: [['Healthpoint: mental health services', 'https://www.healthpoint.co.nz']],
+};
+function therapistCard(rg) {
+  const links = FINDERS[rg] || [];
+  return `<h2 style="margin-top:1.2em">Find a therapist or counselor</h2>
+    <div class="card">
+      <p class="muted">Long-term support from a professional can make a real difference. These are outside directories. Struggle does not use your location or send them anything.</p>
+      ${links.map(([t, u]) => `<p><a class="btn" href="${u}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></p>`).join('')}
+      ${links.length ? '' : '<p>Ask your doctor, local health service or community mental health center for a referral, or search for a licensed counselor or psychologist in your area.</p>'}
+      <details><summary>Tips for choosing and paying</summary>
+        <ul>
+          <li>Check that they are licensed or registered where you live.</li>
+          <li>It is fine to try a first session and switch if it does not feel right.</li>
+          <li>Ask about sliding-scale fees, insurance, and workplace or school counseling programs.</li>
+          <li>Questions to ask: How do you work? What happens in a first session? What does it cost?</li>
+          <li>Your "Summary for my therapist" in More can help you explain how you have been.</li>
+        </ul></details>
+    </div>`;
+}
 function viewHelp() {
   const rg = region();
   const R = REGIONS[rg];
@@ -613,6 +712,7 @@ function viewHelp() {
     <div class="card"><div class="resource"><div><h3>7 Cups</h3>
       <p class="muted">Free chat with trained volunteer listeners. Not for crises.</p></div>
       <a class="btn" href="https://www.7cups.com" target="_blank" rel="noopener noreferrer">Open 7 Cups</a></div></div>
+    ${therapistCard(rg)}
     <div class="card"><h3>Your own contact</h3>
       <p class="muted">Add a person you trust. It stays on this device.</p>
       ${db.contact ? `<p><strong>${esc(db.contact.name)}</strong></p><div class="row">
@@ -855,6 +955,67 @@ function insights() {
   </div>`;
 }
 
+/* ---------- Voice input (opt-in speech to text) ----------
+   Uses the browser's speech service. On iPhone and Android this may send audio to Apple or Google,
+   so it only runs after the person agrees, and only while they hold it on. */
+const getSR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recBtn = null;
+function micButton(targetId) {
+  if (!getSR()) return '';
+  return `<div class="row" style="margin-top:8px;align-items:center">
+    <button type="button" class="mic" data-mic="${targetId}" aria-pressed="false">🎙 Speak</button>
+    <span class="mic-msg muted" role="status"></span></div>`;
+}
+function micMsg(btn, text) {
+  const m = btn.parentElement && btn.parentElement.querySelector('.mic-msg');
+  if (m) m.textContent = text;
+}
+function stopMic() {
+  if (rec) { try { rec.stop(); } catch (e) { /* already stopped */ } }
+}
+function toggleMic(btn) {
+  const SR = getSR();
+  const ta = document.getElementById(btn.dataset.mic);
+  if (!SR || !ta) return;
+  if (rec && recBtn === btn) { stopMic(); return; }
+  stopMic();
+  if (!db.voiceConsent) {
+    if (!confirm('Speech to text uses your phone\'s speech service (Apple or Google). It may send your voice to their servers to turn it into text. Struggle never receives it.\n\nUse voice input?')) return;
+    db.voiceConsent = true; save();
+  }
+  const r = new SR();
+  r.lang = navigator.language || 'en-US';
+  r.interimResults = true;
+  r.continuous = true;
+  const base = ta.value, sep = base && !/\s$/.test(base) ? ' ' : '';
+  const limit = ta.maxLength > 0 ? ta.maxLength : 10000;
+  let finals = '';
+  r.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finals += t; else interim += t;
+    }
+    ta.value = (base + sep + finals + interim).slice(0, limit);
+  };
+  r.onerror = e => {
+    micMsg(btn, (e.error === 'not-allowed' || e.error === 'service-not-allowed')
+      ? 'Voice input is blocked. Allow the microphone in your settings, or use the microphone on your keyboard.'
+      : 'Voice input stopped. You can use the microphone on your keyboard instead.');
+  };
+  r.onend = () => {
+    btn.setAttribute('aria-pressed', 'false'); btn.textContent = '🎙 Speak';
+    if (rec === r) { rec = null; recBtn = null; }
+  };
+  rec = r; recBtn = btn;
+  btn.setAttribute('aria-pressed', 'true'); btn.textContent = '⏹ Stop';
+  micMsg(btn, 'Listening… tap Stop when you are done.');
+  try { r.start(); } catch (err) { r.onend(); micMsg(btn, 'Could not start voice input.'); }
+}
+function wireMics() {
+  view.querySelectorAll('[data-mic]').forEach(b => b.addEventListener('click', () => toggleMic(b)));
+}
+
 /* ---------- Places to let it out ---------- */
 function letOutCard() {
   return `<div class="card"><h3>Let it out</h3>
@@ -883,11 +1044,13 @@ function viewVent() {
     <div class="card">
       <label for="vtext" class="muted">${letter ? 'Dear …' : 'What do you need to get out?'}</label>
       <textarea id="vtext" maxlength="10000" style="min-height:200px" autocomplete="off"></textarea>
+      ${micButton('vtext')}
       <p class="muted">Tip: tap the microphone on your keyboard to speak instead of typing.</p>
       <div class="row"><button class="primary" id="vRelease">Release it</button>
       <button id="vKeep">Keep in my journal</button></div>
       <p id="vMsg" class="muted" role="status"></p>
     </div>`;
+  wireMics();
   $('#vtext').focus({ preventScroll: true });
   view.querySelectorAll('[data-vm]').forEach(b => b.addEventListener('click', () => {
     const keep = $('#vtext').value;
@@ -940,6 +1103,7 @@ function viewTalk() {
         <p id="tMsg" class="muted" role="status"></p>`
       : `<label for="tin" class="muted">Your answer</label>
         <textarea id="tin" maxlength="1000" style="min-height:90px"></textarea>
+        ${micButton('tin')}
         <p class="muted">Tip: tap the microphone on your keyboard to speak.</p>
         <div class="row"><button class="primary" id="tSend">Send</button><button id="tSkip">Skip</button><button id="tStop">Stop</button></div>`}`;
   const next = text => {
@@ -965,6 +1129,7 @@ function viewTalk() {
     });
     $('#tSkip').addEventListener('click', () => next(''));
     $('#tStop').addEventListener('click', () => { convo.a = []; go('cope'); });
+    wireMics();
     $('#tin').focus({ preventScroll: true });
   }
 }
@@ -999,6 +1164,7 @@ function setInert(on) {
 let hiddenAt = 0;
 function showLock() {
   if (!db.lock || $('#lock')) return;
+  stopMic();
   if (cleanup) { cleanup(); cleanup = null; }
   setInert(true);
   const R = REGIONS[region()];
@@ -1079,6 +1245,11 @@ function moreCards() {
       <p class="muted">Know someone who might find a private mood tracker useful? Sharing sends only a link. None of your entries.</p>
       <button id="share">Share a link</button>
       <p id="shareMsg" class="muted" role="status"></p></div>
+    <div class="card"><h3>Voice input</h3>
+      <p class="muted">The Speak button turns your voice into text in your notes. It uses your phone's speech service (Apple or Google), which may send your voice to their servers. Struggle never receives it. It only listens while you have it switched on.</p>
+      ${getSR() ? `<p><label><input type="checkbox" id="pVoice"${db.voiceConsent ? ' checked' : ''}> I agree to use voice input</label></p>`
+        : '<p class="muted">Not available in this browser. You can still tap the microphone on your phone\'s keyboard to dictate.</p>'}
+    </div>
     <div class="card"><h3>Display</h3>
       <label for="pText" class="muted">Text size</label>
       <select id="pText">
@@ -1094,7 +1265,15 @@ function moreCards() {
     <div class="card"><h3>App lock</h3>${lockBody}</div>
     <div class="card"><h3>Summary for my therapist</h3>
       <p class="muted">A one-page printout of your mood over time. You choose what to include.</p>
-      <button id="toSummary">Make a summary</button></div>`;
+      <button id="toSummary">Make a summary</button></div>
+    ${donateCard()}`;
+}
+function donateCard() {
+  if (!/^https:\/\//i.test(DONATE_URL)) return '';
+  return `<div class="card soft"><h3>Support Struggle</h3>
+    <p class="muted">Struggle is free and private, with no ads. If you would like to help support it, you can leave a tip. It is completely optional, and nothing changes if you don't.</p>
+    <a class="btn" href="${esc(DONATE_URL)}" target="_blank" rel="noopener noreferrer">Support Struggle</a>
+    <p class="muted" style="margin-top:10px;font-size:.85rem">This opens another website, which handles the payment. Struggle never sees your payment details.</p></div>`;
 }
 function wireMore() {
   const setPref = (k, v) => {
@@ -1108,6 +1287,8 @@ function wireMore() {
   $('#pContrast').addEventListener('change', e => setPref('contrast', e.target.checked));
   $('#pExit').addEventListener('change', e => setPref('quickExit', e.target.checked));
   $('#toSummary').addEventListener('click', () => go('summary'));
+  const pv = $('#pVoice');
+  if (pv) pv.addEventListener('change', e => { if (e.target.checked) db.voiceConsent = true; else delete db.voiceConsent; save(); });
   $('#saveName').addEventListener('click', () => {
     const v = $('#pName').value.trim().slice(0, 30);
     if (v) db.name = v; else delete db.name;
