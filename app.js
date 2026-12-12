@@ -128,7 +128,10 @@ function clean(d) {
   if (lk && typeof lk.salt === 'string' && typeof lk.hash === 'string' && lk.salt.length <= 64 &&
       lk.hash.length <= 96 && /^[A-Za-z0-9+/=]+$/.test(lk.salt + lk.hash)) {
     out.lock = { salt: lk.salt, hash: lk.hash };
+    if (lk.bio === true) out.lock.bio = true;
   }
+  const rm = d.reminder;
+  if (rm && Number.isInteger(rm.h) && Number.isInteger(rm.m) && rm.h >= 0 && rm.h < 24 && rm.m >= 0 && rm.m < 60) out.reminder = { h: rm.h, m: rm.m };
   if (typeof d.region === 'string' && (REGIONS[d.region] || d.region === 'OTHER')) out.region = d.region;
   if (d.seenWelcome === true) out.seenWelcome = true;
   if (d.tipDismissed === true) out.tipDismissed = true;
@@ -176,6 +179,47 @@ function region() {
   return REGIONS[r] ? r : 'OTHER';
 }
 function hasPlan() { return !!(db.plan && Object.keys(db.plan).length); }
+
+/* ---------- Native iOS extras (do nothing in a normal browser) ----------
+   The App Store build wraps this page with Capacitor. Plugins are reached through the bridge. */
+const NATIVE = !!(window.Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform());
+const _plugins = {};
+function plugin(name) {
+  if (!NATIVE || !Capacitor.registerPlugin) return null;
+  if (!_plugins[name]) { try { _plugins[name] = Capacitor.registerPlugin(name); } catch (e) { _plugins[name] = null; } }
+  return _plugins[name];
+}
+/* Gentle taps for small moments. kind: 'light' | 'success' */
+function buzz(kind) {
+  const h = plugin('Haptics'); if (!h) return;
+  try { if (kind === 'success') h.notification({ type: 'SUCCESS' }); else h.impact({ style: 'LIGHT' }); } catch (e) { /* ignore */ }
+}
+const REMINDER_ID = 4101;
+async function setReminder(h, m) {
+  const n = plugin('LocalNotifications'); if (!n) return false;
+  try {
+    const perm = await n.requestPermissions();
+    if (perm.display !== 'granted') return false;
+    await n.cancel({ notifications: [{ id: REMINDER_ID }] });
+    /* Deliberately vague: nothing private shows on a lock screen. */
+    await n.schedule({ notifications: [{ id: REMINDER_ID, title: 'Struggle', body: 'A quiet moment to check in, if you want one.',
+      schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }] });
+    return true;
+  } catch (e) { return false; }
+}
+async function clearReminder() {
+  const n = plugin('LocalNotifications'); if (!n) return;
+  try { await n.cancel({ notifications: [{ id: REMINDER_ID }] }); } catch (e) { /* ignore */ }
+}
+async function bioAvailable() {
+  const b = plugin('BiometricAuthNative'); if (!b) return false;
+  try { return !!(await b.checkBiometry()).isAvailable; } catch (e) { return false; }
+}
+async function bioUnlock() {
+  const b = plugin('BiometricAuthNative'); if (!b) return false;
+  try { await b.authenticate({ reason: 'Unlock Struggle', cancelTitle: 'Use PIN', allowDeviceCredential: false }); return true; }
+  catch (e) { return false; }
+}
 
 /* ---------- router ---------- */
 let current = 'today';
@@ -428,6 +472,7 @@ function viewToday() {
     db.moods.push({ id: uid(), ts: Date.now(), mood, feelings: [...feelings], note });
     if (CRISIS_RE.test(note)) care = true;
     thanks = mood;
+    buzz('success');
     if (save()) viewToday();
   });
 }
@@ -634,6 +679,7 @@ function viewCope() {
     if (!running) return;
     const [cls, text, ms] = steps[i % steps.length];
     el.className = 'breath ' + cls; label.textContent = text; live.textContent = text;
+    buzz('light');
     timer = setTimeout(() => run(i + 1), ms);
   }
   btn.addEventListener('click', () => {
@@ -1333,7 +1379,8 @@ function showLock() {
     <p class="muted">Enter your PIN to open.</p>
     <label for="lpin" class="muted">PIN</label>
     <input type="password" id="lpin" inputmode="numeric" autocomplete="off" maxlength="8">
-    <div class="row" style="margin-top:12px"><button class="primary" id="lgo">Unlock</button></div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="lgo">Unlock</button>
+    ${NATIVE && db.lock.bio ? '<button id="lbio" type="button">Use Face ID</button>' : ''}</div>
     <p id="lmsg" class="muted" role="status"></p>
     <details><summary>Need help now?</summary>
       <p><strong>Emergency: ${esc(R ? R.emergency : 'your local emergency number')}</strong></p>
@@ -1350,9 +1397,18 @@ function showLock() {
     let ok = false;
     try { ok = (await hashPin(pin.value, db.lock.salt)).hash === db.lock.hash; } catch (e) { ok = false; }
     if (!ok) { $('#lmsg', d).textContent = "That PIN doesn't match."; pin.value = ''; pin.focus(); return; }
+    open();
+  };
+  function open() {
     d.remove(); setInert(false);
     if (!rendered) go(current); else view.focus({ preventScroll: true });
-  };
+  }
+  const bioBtn = $('#lbio', d);
+  if (bioBtn) {
+    const tryBio = async () => { if (await bioUnlock()) open(); };
+    bioBtn.addEventListener('click', tryBio);
+    tryBio();
+  }
   $('#lgo', d).addEventListener('click', unlock);
   pin.addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
   $('#lwipe', d).addEventListener('click', () => {
@@ -1365,6 +1421,7 @@ document.addEventListener('visibilitychange', () => {
 });
 function wipeAll() {
   localStorage.removeItem(KEY);
+  clearReminder();
   db = { moods: [], journal: [], seenWelcome: true };
   save(); applyPrefs();
   const l = $('#lock'); if (l) l.remove();
@@ -1378,6 +1435,7 @@ function moreCards() {
   const canLock = !!(window.crypto && crypto.subtle);
   const lockBody = !canLock ? '<p class="muted">App lock is not available in this browser.</p>'
     : db.lock ? `<p>PIN lock is on. The app asks for it when opened, and after 30 seconds away.</p>
+      ${NATIVE ? `<p><label><input type="checkbox" id="pBio"${db.lock.bio ? ' checked' : ''}> Also unlock with Face ID or Touch ID (your PIN still works)</label></p><p id="bioMsg" class="muted" role="status"></p>` : ''}
       <label for="curPin" class="muted">Current PIN</label>
       <input type="password" id="curPin" inputmode="numeric" autocomplete="off" maxlength="8">
       <div class="row" style="margin-top:10px"><button id="lockOff">Turn off lock</button></div>
@@ -1419,6 +1477,12 @@ function moreCards() {
       <p><label><input type="checkbox" id="pExit"${p.quickExit ? ' checked' : ''}> Show a Quick exit button at the top</label></p>
       <p class="muted">Quick exit leaves the app straight away and opens a neutral web page.</p>
     </div>
+    ${NATIVE ? `<div class="card"><h3>Gentle reminder</h3>
+      <p class="muted">One quiet notification a day, at a time you choose. It never mentions your mood or anything you wrote. Turn it off any time.</p>
+      <p><label><input type="checkbox" id="pRem"${db.reminder ? ' checked' : ''}> Remind me to check in</label></p>
+      <label for="pRemTime" class="muted">Time</label>
+      <input type="time" id="pRemTime" value="${db.reminder ? String(db.reminder.h).padStart(2, '0') + ':' + String(db.reminder.m).padStart(2, '0') : '20:00'}">
+      <p id="remMsg" class="muted" role="status"></p></div>` : ''}
     <div class="card"><h3>App lock</h3>${lockBody}</div>
     <div class="card"><h3>Summary for my therapist</h3>
       <p class="muted">A one-page printout of your mood over time. You choose what to include.</p>
@@ -1459,6 +1523,26 @@ function wireMore() {
       await navigator.clipboard.writeText(url);
       $('#shareMsg').textContent = 'Link copied.';
     } catch (e) { if (e && e.name !== 'AbortError') $('#shareMsg').textContent = 'Could not share. The link is ' + url; }
+  });
+  const rem = $('#pRem'), remT = $('#pRemTime');
+  if (rem) {
+    const apply = async () => {
+      const [h, m] = (remT.value || '20:00').split(':').map(Number);
+      const msg = $('#remMsg');
+      if (!rem.checked) { delete db.reminder; save(); await clearReminder(); msg.textContent = 'Reminder off.'; return; }
+      if (await setReminder(h, m)) { db.reminder = { h, m }; save(); msg.textContent = 'Reminder set for ' + remT.value + ' each day.'; }
+      else { rem.checked = false; msg.textContent = 'Notifications are turned off for Struggle. You can allow them in Settings > Notifications.'; }
+    };
+    rem.addEventListener('change', apply);
+    remT.addEventListener('change', () => { if (rem.checked) apply(); });
+  }
+  const bio = $('#pBio');
+  if (bio) bio.addEventListener('change', async () => {
+    const msg = $('#bioMsg');
+    if (!bio.checked) { delete db.lock.bio; save(); msg.textContent = 'Face ID unlock is off.'; return; }
+    if (!(await bioAvailable())) { bio.checked = false; msg.textContent = 'Face ID or Touch ID is not set up on this device.'; return; }
+    if (await bioUnlock()) { db.lock.bio = true; save(); msg.textContent = 'Face ID unlock is on.'; }
+    else { bio.checked = false; msg.textContent = 'That did not work, so Face ID stays off.'; }
   });
   const on = $('#lockOn');
   if (on) on.addEventListener('click', async () => {

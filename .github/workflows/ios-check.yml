@@ -17,6 +17,8 @@ jobs:
       - run: npm run prepare:www
       - run: npx cap add ios
       - run: npx cap sync ios
+      - name: Face ID usage text (required by Apple)
+        run: /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string 'Struggle can use Face ID to unlock the app, as a shortcut for your PIN.'" ios/App/App/Info.plist
       - name: Build for the iOS simulator (no signing)
         run: |
           cd ios/App
