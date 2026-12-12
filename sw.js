@@ -1,6 +1,7 @@
 // Offline cache so the app (and crisis info) work without a connection.
-const CACHE = 'struggle-v2';
-const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.svg'];
+const CACHE = 'struggle-v3';
+const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.svg',
+  './icon-180.png', './icon-192.png', './icon-512.png', './privacy.html'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();

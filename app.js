@@ -21,12 +21,39 @@ const PROMPTS = [
 ];
 
 /* ---------- storage ---------- */
+/* Rebuild a clean data object from untrusted input (storage or a restored file).
+   Bad entries are dropped so one corrupt record can never break the app. */
+function clean(d) {
+  const out = { moods: [], journal: [] };
+  if (!d || typeof d !== 'object') return out;
+  const num = x => typeof x === 'number' && isFinite(x);
+  const str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+  (Array.isArray(d.moods) ? d.moods : []).forEach(m => {
+    if (m && Number.isInteger(m.mood) && m.mood >= 1 && m.mood <= 5 && num(m.ts)) {
+      out.moods.push({
+        id: str(m.id, 40) || uid(), ts: m.ts, mood: m.mood,
+        feelings: (Array.isArray(m.feelings) ? m.feelings : [])
+          .filter(f => typeof f === 'string').slice(0, 20).map(f => f.slice(0, 40)),
+        note: str(m.note, 1000),
+      });
+    }
+  });
+  (Array.isArray(d.journal) ? d.journal : []).forEach(j => {
+    if (j && typeof j.text === 'string' && j.text && num(j.ts)) {
+      out.journal.push({ id: str(j.id, 40) || uid(), ts: j.ts, prompt: str(j.prompt, 200), text: str(j.text, 10000) });
+    }
+  });
+  const c = d.contact;
+  if (c && typeof c.name === 'string' && typeof c.phone === 'string' &&
+      c.name.trim() && /^[+\d][\d\s().-]{2,29}$/.test(c.phone.trim())) {
+    out.contact = { name: c.name.trim().slice(0, 60), phone: c.phone.trim() };
+  }
+  if (num(d.lastBackup)) out.lastBackup = d.lastBackup;
+  return out;
+}
 function load() {
-  try {
-    const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && Array.isArray(d.moods) && Array.isArray(d.journal)) return d;
-  } catch (e) { /* fall through */ }
-  return { moods: [], journal: [] };
+  try { return clean(JSON.parse(localStorage.getItem(KEY))); }
+  catch (e) { return { moods: [], journal: [] }; }
 }
 let db = load();
 function save() {
@@ -72,6 +99,7 @@ function viewToday() {
   const feelings = new Set();
   view.innerHTML = `
     <h2>How are you doing?</h2>
+    ${backupNote()}
     <div class="card">
       <div class="moods" role="group" aria-label="Mood">
         ${MOODS.map(m => `<button data-v="${m.v}" aria-pressed="false"><span class="e" aria-hidden="true">${m.e}</span>${m.l}</button>`).join('')}
@@ -93,6 +121,7 @@ function viewToday() {
     if (mood <= 2) $('#moodMsg').innerHTML = 'That sounds hard. If it feels like too much, <a href="#help" data-tab="help">help is a tap away</a>.';
     wireLinks();
   }));
+  wireLinks();
   view.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => {
     const f = b.dataset.f;
     feelings.has(f) ? feelings.delete(f) : feelings.add(f);
@@ -103,6 +132,12 @@ function viewToday() {
     db.moods.push({ id: uid(), ts: Date.now(), mood, feelings: [...feelings], note: $('#note').value.trim() });
     if (save()) viewToday();
   });
+}
+function backupNote() {
+  const n = db.moods.length + db.journal.length;
+  const stale = !db.lastBackup || Date.now() - db.lastBackup > 14 * 864e5;
+  if (n < 3 || !stale) return '';
+  return '<div class="banner">Your entries live only on this device. <a href="#more" data-tab="more">Download a backup</a> so you don\'t lose them.</div>';
 }
 function wireLinks() {
   view.querySelectorAll('[data-tab]:not(button)').forEach(el =>
@@ -298,6 +333,7 @@ function viewMore() {
     <h2>Your data</h2>
     <div class="card"><h3>Privacy</h3>
       <p>Everything you enter is stored only in this browser on this device. There are no accounts, no tracking and no uploads.</p>
+      <p><a href="privacy.html">Read the full privacy policy</a></p>
       <p class="muted">Because of that, clearing your browser data erases it, and it does not sync between devices. Anyone who can unlock this device can open the app, so lock your phone.</p></div>
     <div class="card"><h3>Back up</h3>
       <p class="muted">Download a copy to keep or share with a therapist. The file is not encrypted.</p>
@@ -312,6 +348,7 @@ function viewMore() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'struggle-backup-' + dayKey() + '.json';
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    db.lastBackup = Date.now(); save();
   });
   $('#imp').addEventListener('click', () => $('#file').click());
   $('#file').addEventListener('change', e => {
@@ -320,9 +357,12 @@ function viewMore() {
     r.onload = () => {
       try {
         const d = JSON.parse(r.result);
-        if (!Array.isArray(d.moods) || !Array.isArray(d.journal)) throw new Error('bad');
-        if (!confirm('Replace the data on this device with this backup?')) return;
-        db = { moods: d.moods, journal: d.journal, contact: d.contact };
+        if (!d || !Array.isArray(d.moods) || !Array.isArray(d.journal)) throw new Error('bad');
+        const c = clean(d);
+        const skipped = d.moods.length + d.journal.length - c.moods.length - c.journal.length;
+        if (!confirm('Replace the data on this device with this backup (' + c.moods.length + ' check-ins, ' +
+            c.journal.length + ' journal entries)?' + (skipped ? ' ' + skipped + ' damaged entries will be skipped.' : ''))) return;
+        db = c;
         if (save()) go('today');
       } catch (err) { alert('That file is not a valid Struggle backup.'); }
     };
