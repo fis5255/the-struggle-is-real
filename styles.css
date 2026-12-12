@@ -167,3 +167,5 @@ details summary{cursor:pointer;color:var(--accent);margin-top:.5em}
 .cmsg.mine{margin-left:auto;background:rgba(127,127,127,.22)}
 .cmsg p{margin:.2em 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .linkbtn{background:none;border:0;padding:4px 8px 4px 0;font-size:.85em;color:var(--accent);text-decoration:underline;min-height:32px}
+
+.hardbtn{display:block;text-align:center;background:var(--warm);color:var(--warm-ink);border-color:var(--warm);font-weight:600}

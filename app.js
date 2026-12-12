@@ -235,14 +235,14 @@ function go(tab) {
   if (tab !== 'journal') { editingJ = null; jQuery = ''; jLimit = 15; }
   if (tab !== 'today') mLimit = 5;
   if (tab !== 'talk') convo.a = [];
-  const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : (tab === 'vent' || tab === 'talk' || tab === 'community') ? 'cope' : tab;
+  const hl = tab === 'plan' ? 'help' : tab === 'summary' ? 'more' : tab === 'hard' ? 'today' : (tab === 'vent' || tab === 'talk' || tab === 'community') ? 'cope' : tab;
   document.querySelectorAll('.tabs button').forEach(b => {
     const on = b.dataset.tab === hl;
     b.classList.toggle('on', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (!db.seenWelcome && tab === 'today') viewWelcome();
-  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, summary: viewSummary, vent: viewVent, talk: viewTalk, community: viewCommunity, more: viewMore }[tab] || viewToday)();
+  else ({ today: viewToday, journal: viewJournal, cope: viewCope, help: viewHelp, plan: viewPlan, summary: viewSummary, vent: viewVent, talk: viewTalk, community: viewCommunity, hard: viewHard, more: viewMore }[tab] || viewToday)();
   window.scrollTo(0, 0);
   view.focus({ preventScroll: true });
 }
@@ -424,6 +424,8 @@ function viewToday() {
   view.innerHTML = `
     <p class="greet">${greeting()}</p>
     <h2>How are you doing?</h2>
+    <p><a class="btn hardbtn" href="#hard" data-tab="hard">It's a hard day. Just help me through it.</a></p>
+    ${lowToday() ? gotThroughCard() : ''}
     ${thanksCard()}${careBanner()}${patternNote()}${installTip()}
     <div class="card">
       <div class="moods" role="group" aria-label="Mood">
@@ -691,6 +693,80 @@ function viewCope() {
     if (b.dataset.mode) ventMode = b.dataset.mode;
     go(b.dataset.go);
   }));
+  cleanup = stop;
+}
+
+/* ---------- "You got through it": your own history, honestly ---------- */
+function gotThrough() {
+  const byDay = {};
+  db.moods.forEach(m => { (byDay[dayKey(new Date(m.ts))] = byDay[dayKey(new Date(m.ts))] || []).push(m.mood); });
+  const days = Object.keys(byDay).sort();
+  const avg = k => byDay[k].reduce((a, b) => a + b, 0) / byDay[k].length;
+  const today = dayKey();
+  let low = 0, better = 0;
+  days.forEach(k => {
+    if (k === today || avg(k) > 2) return;
+    low++;
+    const t0 = new Date(k + 'T12:00:00').getTime();
+    const later = days.some(k2 => { const t = new Date(k2 + 'T12:00:00').getTime(); return t > t0 && t - t0 <= 3 * 864e5 && avg(k2) >= 3; });
+    if (later) better++;
+  });
+  return low ? { low, better } : null;
+}
+function gotThroughCard() {
+  const g = gotThrough();
+  const hs = (db.helps || []).slice(0, 3);
+  if (!g) return `<div class="card soft"><h3>This will pass</h3><p>Hard moments pass, even when it does not feel that way. You only have to get through the next few minutes.</p></div>`;
+  return `<div class="card soft"><h3>You have been here before</h3>
+    <p>You have logged <strong>${g.low}</strong> hard ${g.low === 1 ? 'day' : 'days'} before, and you are still here.${g.better ? ` After <strong>${g.better}</strong> of them, a better day came within a few days.` : ''}</p>
+    ${hs.length ? `<p class="muted">Things you said help: ${hs.map(esc).join(', ')}.</p>` : ''}</div>`;
+}
+
+function lowToday() {
+  const t = dayKey();
+  const ms = db.moods.filter(m => dayKey(new Date(m.ts)) === t);
+  return ms.length > 0 && ms[ms.length - 1].mood <= 2;
+}
+/* ---------- Hard day mode: three calm steps, nothing else ---------- */
+let hardPick = 0;
+function viewHard() {
+  const R = REGIONS[region()];
+  const em = R ? R.emergency : 'your local emergency number';
+  const pool = (db.helps && db.helps.length) ? db.helps : HELP_IDEAS;
+  const c = db.contact;
+  const num = c ? esc(c.phone.replace(/[^\d+]/g, '')) : '';
+  view.innerHTML = `
+    <h2>One step at a time</h2>
+    <p class="muted">You do not have to do anything else right now. Just these three small things, in any order.</p>
+    <div class="banner">If you might act on thoughts of harming yourself, or someone is in danger, call <strong>${esc(em)}</strong> now, or <a href="#help" data-tab="help">open crisis lines</a>.</div>
+    <div class="card"><h3>1. Breathe</h3>
+      <div class="breath-wrap"><div class="breath" id="hBreath" aria-hidden="true"><span id="hLabel">Ready</span></div></div>
+      <p id="hLive" class="muted" role="status" aria-live="polite"></p>
+      <div class="row"><button class="primary" id="hStart">Start</button></div></div>
+    <div class="card"><h3>2. One small thing</h3>
+      <p id="hIdea" style="font-size:1.15rem">${esc(pool[hardPick % pool.length])}</p>
+      <div class="row"><button id="hNext">Another idea</button></div></div>
+    <div class="card"><h3>3. You are not alone</h3>
+      ${c ? `<p>Reach out to <strong>${esc(c.name)}</strong>. A short message is enough.</p>
+        <div class="row"><a class="btn primary" href="tel:${num}">Call</a><a class="btn" href="sms:${num}">Text</a></div>`
+        : `<p>Talking to someone can ease the weight. You can add a person you trust, or find people to talk to.</p>
+        <div class="row"><a class="btn primary" href="#help" data-tab="help">See ways to get support</a></div>`}</div>
+    ${gotThroughCard()}
+    <div class="row" style="margin-top:14px"><button id="hDone">I am ready to go back</button></div>`;
+  wireLinks();
+  let running = false, timer = 0;
+  const el = $('#hBreath'), label = $('#hLabel'), live = $('#hLive'), btn = $('#hStart');
+  const steps = [['in', 'Breathe in', 4000], ['hold', 'Hold', 2000], ['out', 'Breathe out', 6000]];
+  const stop = () => { running = false; clearTimeout(timer); el.className = 'breath'; label.textContent = 'Ready'; live.textContent = ''; btn.textContent = 'Start'; };
+  const run = i => {
+    if (!running) return;
+    const [cls, text, ms] = steps[i % steps.length];
+    el.className = 'breath ' + cls; label.textContent = text; live.textContent = text; buzz('light');
+    timer = setTimeout(() => run(i + 1), ms);
+  };
+  btn.addEventListener('click', () => { if (running) { stop(); return; } running = true; btn.textContent = 'Stop'; run(0); });
+  $('#hNext').addEventListener('click', () => { hardPick = (hardPick + 1) % pool.length; $('#hIdea').textContent = pool[hardPick]; });
+  $('#hDone').addEventListener('click', () => go('today'));
   cleanup = stop;
 }
 
