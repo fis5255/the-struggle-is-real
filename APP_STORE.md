@@ -24,6 +24,27 @@ wrapper is built on GitHub's own Mac machines (`.github/workflows/ios-check.yml`
 - **Screenshots** for required iPhone sizes, plus an app description.
 - Service workers do not run in the native wrapper; the app already works without them (files are bundled).
 
+## Signed upload workflow (`.github/workflows/ios-release.yml`)
+Manual run only. It builds, signs and uploads to App Store Connect / TestFlight. It never submits for review.
+Build number = the workflow run number; version = `package.json` version. iPhone only. App icon comes from `icon-1024.png`.
+
+One-time setup, all done by you:
+1. Enroll in the Apple Developer Program and accept the agreements in App Store Connect (Business > Agreements).
+2. App Store Connect > Apps > **+** > New App: platform iOS, name "Struggle", bundle id `com.fis5255.struggle`
+   (if it is not in the list yet, register it at developer.apple.com > Identifiers, or run the workflow once: it registers it, then the upload step fails until the app record exists).
+3. App Store Connect > Users and Access > Integrations > App Store Connect API > Team Keys: generate a key with **Admin** access.
+   Download the `.p8` (only possible once). Note the Key ID and the Issuer ID.
+4. GitHub > this repo > Settings > Secrets and variables > Actions > New repository secret, four times:
+   - `APPLE_TEAM_ID`: developer.apple.com > Account > Membership details > Team ID
+   - `ASC_KEY_ID`: the Key ID
+   - `ASC_ISSUER_ID`: the Issuer ID
+   - `ASC_KEY_P8_BASE64`: on a Mac `base64 -i AuthKey_XXXX.p8 | pbcopy`, on Windows PowerShell
+     `[Convert]::ToBase64String([IO.File]::ReadAllBytes("AuthKey_XXXX.p8")) | Set-Clipboard`, then paste.
+5. GitHub > Actions > "iOS release (TestFlight upload)" > Run workflow.
+6. After 5 to 30 minutes the build shows in App Store Connect > TestFlight. Install it with the TestFlight app on your iPhone and test everything.
+7. App Store tab: fill in the listing from `STORE_LISTING.md`, screenshots (6.9" iPhone, e.g. 1320 x 2868), privacy labels
+   ("Data not collected" if Community stays off), age rating, support URL. Choose the build, then **Add for Review** and **Submit**.
+
 ## Order of work
 1. Run the "iOS build check" workflow (GitHub > Actions > Run workflow). Fix anything it finds.
 2. You enroll in the Developer Program.
