@@ -21,10 +21,10 @@ result beat 99% of the random copies.
 | **LIVE** | V52 ETH swing bot | 24h breakout + 2x volume + trailing stop + 50-day filter |
 | **Best overall (not live)** | V68 trend ensemble | ETH vs its 20/50/100/150/200-day averages, sized to 50% volatility. 2017-20 +2,776%, 2021-24 +231%, 2025-now +17%; worst fall -37% |
 | Passed | V71-F BTC agreement for the live bot | live bot only buys when BTC is above its 50-day average. $178.60 vs $163.34 since 2021; just beat luck |
-| **Passed vs V68 (new, needs confirming)** | **V79-MO mood-swing filter on V68** | **V68 only while the market's calm/wild flips are slow. Beat V68 in all 3 periods (Sharpe 2.17/1.10/0.78 vs 1.69/1.00/0.42), smaller falls, luck 99.5%** |
+| Withdrawn (failed robustness) | V79-MO mood-swing filter on V68 | passed in V79, but in V80 only 2 of 27 nearby settings beat V68 and it hurt V68 on BTC: a lucky setting, not an edge |
 | Passed (weaker than V68) | V72-D Flock | buy ETH when most coins turn up together |
 | Passed vs holding (not vs V68) | V78 adaptive crossover, crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover beat V68 in 2025-now (+36% vs +17%) |
-| Near miss | V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
+| Near miss | V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
 | Everything else | about 60 versions / 200+ rule variants | no edge after costs and luck checks |
 
 ---
@@ -96,6 +96,7 @@ result beat 99% of the random copies.
 | V77 | flanking, ambush, supply-line cut, shrinking trade size, exponential acceleration, two-sided reversion | none passed; acceleration near miss |
 | V78 | adaptive crossover, crossover vote, gap acceleration, EMA trend, flipped losers, weekend drift | 4 trend variants passed vs holding, none beat V68 overall |
 | V79 | blend of 6 near-winners, majority, immune system, tournament, regret minimizer, disagreement, **mood-swing**, heartbeat, sensitive dependence, wide-stop parabolic, Einstein diffusion, Tesla resonance, Tesla 3-6-9, Maya calendar, lunar/digits/coin-flip controls | **mood-swing filter passed vs V68**; blends were smoother but did not beat V68 every period; 3-6-9 passed vs holding but any 3 short lengths do as well; all 3 nonsense controls failed (good: the test isn't leaking luck) |
+| V80 | mood-filter robustness grid, Tao hidden lags, Fibonacci retracement, letter code, Morse code | **mood filter withdrawn** (2/27 settings, fails on BTC); Tao found one echo (6 days, +) - 96% luck, not a pass; Fibonacci levels no better than random levels (44%); letter code 78%; Morse code beat luck but lost to holding in 2021-24 and moves after the pattern were no bigger than usual |
 
 ## Paper trackers running
 
@@ -106,7 +107,7 @@ result beat 99% of the random copies.
 
 ---
 
-## What we learned (patterns across all 79 versions)
+## What we learned (patterns across all 80 versions)
 
 1. **Trend-following on daily candles is the only thing that keeps working**: 100-day rule, V68,
    flock, adaptive crossover, vote, EMA. They all make money mostly by stepping
@@ -118,7 +119,10 @@ result beat 99% of the random copies.
 4. **Outside data rarely helps**: sentiment, attention, fees, on-chain, outside
    markets, options skew (too little history to judge).
 5. **Sizing is a dial, not an edge**: bigger bets = bigger gains and bigger falls.
-6. **Nothing reached 1% a day** or 1-2% a week steadily. The best (V68) averages
+6. **Single lucky settings don't survive**: the V79 mood filter looked great at one
+   setting and failed at its neighbours. Any new pass must be checked on nearby
+   settings and on BTC before it's trusted.
+7. **Nothing reached 1% a day** or 1-2% a week steadily. The best (V68) averages
    very roughly 0.1-0.2% a day in good years, with long flat stretches in cash.
 
 ## What we're missing (gaps worth filling)
@@ -140,4 +144,4 @@ result beat 99% of the random copies.
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-16 after V79.
+Last updated 2026-12-16 after V80.
