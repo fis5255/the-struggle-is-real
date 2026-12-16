@@ -1,0 +1,143 @@
+# Strategy catalog: everything tested so far
+
+Paper research only. None of this is financial advice. Results are backtests on
+past Coinbase/Binance.US prices; real trading can do worse.
+
+**Live today:** the V52 ETH swing bot (hourly 24h-high breakout on 2x volume,
+trailing stop, only while ETH is above its 50-day average), on Binance.US spot.
+
+**How every test since about V36 is judged:** rules fixed before running; two cost
+levels (BASE 0.05%, STRESS 0.10% per trade); separate time periods (usually
+2017-2020, 2021-2024, 2025-now); and a luck check (the signal shifted in time,
+shuffled histories, random picks or random rules). "Luck 99%" means the real
+result beat 99% of the random copies.
+
+---
+
+## Scoreboard
+
+| Status | Strategy | Notes |
+|---|---|---|
+| **LIVE** | V52 ETH swing bot | 24h breakout + 2x volume + trailing stop + 50-day filter |
+| **Best overall (not live)** | V68 trend ensemble | ETH vs its 20/50/100/150/200-day averages, sized to 50% volatility. 2017-20 +2,776%, 2021-24 +231%, 2025-now +17%; worst fall -37% |
+| Passed | V71-F BTC agreement for the live bot | live bot only buys when BTC is above its 50-day average. $178.60 vs $163.34 since 2021; just beat luck |
+| **Passed vs V68 (new, needs confirming)** | **V79-MO mood-swing filter on V68** | **V68 only while the market's calm/wild flips are slow. Beat V68 in all 3 periods (Sharpe 2.17/1.10/0.78 vs 1.69/1.00/0.42), smaller falls, luck 99.5%** |
+| Passed (weaker than V68) | V72-D Flock | buy ETH when most coins turn up together |
+| Passed vs holding (not vs V68) | V78 adaptive crossover, crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover beat V68 in 2025-now (+36% vs +17%) |
+| Near miss | V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
+| Everything else | about 60 versions / 200+ rule variants | no edge after costs and luck checks |
+
+---
+
+## Early research (V1-V35): intraday ETH and XRP
+
+| Version | Idea | Outcome |
+|---|---|---|
+| V1 | ETH: SMA20 > SMA50 and RSI crosses 40 | not adopted |
+| V2-V2.1 | ETH 5-minute entries with 15-minute trend confirmation | not adopted |
+| V3 | ETH "rise only" long-only intraday | not adopted |
+| V4-V6.1 | ETH strategy research, market regimes, strong candles | not adopted |
+| V7 | ETH VWAP strategy | not adopted |
+| V8 | ETH strategy tournament | not adopted |
+| V9 | ETH breakout + news research | not adopted |
+| V11 | ETH trading-session research | not adopted |
+| V12 | multi-crypto portfolio | not adopted |
+| V13-V35 | XRP: paper backtests, dip/rally accumulation, profit taking, pattern discovery, time windows, momentum, regimes, capped martingale, swing, multi-strategy, long vs inverted short, corrected regime research | none held up in later periods |
+
+## Trend, rotation and the road to the live bot (V36-V58)
+
+| Version | Idea | Outcome |
+|---|---|---|
+| V36 | 4-hour trend following (XRP + ETH), plus robustness check | passed on ETH at default settings; neighbours checked |
+| V37 | buy short dips inside uptrends (ETH, BTC, XRP) | no edge |
+| V38 | weekly coin rotation (momentum) | no edge (0/9) |
+| V39 | funding-rate carry (spot long + perp short) | measured; small, not pursued |
+| V40 | invert the most consistent losers | no edge |
+| V41 | intraday time-of-day patterns | no edge |
+| V42 | daily candle patterns + $100/month deposit plan | patterns no edge; deposit plan studied |
+| V43 | multi-coin edge scan with luck check | no reliable coin edge |
+| V44 | Coinbase leads, Binance.US lags | no edge after costs |
+| V45 | buy below VWAP, hold up to 4 hours | no edge |
+| V46 | Fear & Greed index | no edge (0/9 on BTC and ETH) |
+| V47 | 100-day trend rule stress test | real but modest: beat luck 96.6%; beat holding on 10/17 coins |
+| V48 | deep-discount buying, lessons of 2018-2022 | did not hold outside that cycle |
+| V49 | "near the lows" playbook with deposits | no candidate passed |
+| V50 | zero-fee maker grid (limit orders) | no edge |
+| V51 | outside markets (FRED, stocks, commodities) predicting crypto | no edge |
+| **V52** | **ETH momentum swing: 24h breakout + volume + trailing stop + trend filter** | **passed: 4 of 24 vs luck max 3 -> became the live bot** |
+| V53 | 5/10/20/50-day trend filter lengths | 50-day kept |
+| V54 | more trades without weakening the rule; other coins | no improvement |
+| V55-V56 | live rule returns, ETH only, with deposits | reference numbers |
+| V57 | fixed $1,500 price bar instead of 50-day | not better |
+| V58 | bear-market bounce buying | no edge (1/12) |
+
+## This research stretch (V59-V78)
+
+| Version | Idea | Outcome |
+|---|---|---|
+| V59 | RSI + moving average on 8 candle sizes | no edge (5/24 vs luck max 7) |
+| V60 | 3-day average filter for the live bot | about the same as no filter |
+| V61 | prior-day average filter | worse than 50-day in 2026 |
+| V62 | coins up 48h; rotate through winners | nothing beat the live bot |
+| V63 | yesterday's best coin, 2 random hours, +2% target | lost almost everything |
+| V64 | volume plays (spike, capitulation, OBV, VWAP, quiet breakout) | no edge |
+| V65 | panic-volume early exit for the live bot | within luck; not adopted |
+| V66 | short side of the live rule (futures) | within luck; does not pass |
+| V67 | +1% a day target, then stop | every version lost |
+| **V68** | **trend ensemble (5 averages, volatility-scaled)** | **best overall; failed only "beat holding in bull runs"** |
+| V69 | options-expiry Friday reversal; ETH/BTC relative trend | A no edge; B near miss |
+| V70 | avoid lottery coins (steadiest third) | beat high-skew coins; failed vs equal weight |
+| V71 | squeeze, AGREE, crash re-entry, volume-weighted, cross-coin; **F BTC agreement** | **F passed**; others failed |
+| V72 | pairs, snapback, chaos filter, regime warning, **flock**, evolved rules, on-chain addresses | **flock passed**; evolved rules overfit |
+| V73 | probability cloud, entropy, superposition (HMM), entanglement | all failed |
+| V74 | options skew fear filter, fear contrarian, ETH dominance | fear filter near miss (only 2 years of data) |
+| V75 | 9 position-sizing rules | none passed; calmer sizing halves the worst fall |
+| V76 | gas fees, attention (Wikipedia), squeeze+BTC, calendar hours/days, volume clock, failed-breakout short, breakout pyramid, intraday momentum | none passed; pyramid and volume clock near misses |
+| V77 | flanking, ambush, supply-line cut, shrinking trade size, exponential acceleration, two-sided reversion | none passed; acceleration near miss |
+| V78 | adaptive crossover, crossover vote, gap acceleration, EMA trend, flipped losers, weekend drift | 4 trend variants passed vs holding, none beat V68 overall |
+| V79 | blend of 6 near-winners, majority, immune system, tournament, regret minimizer, disagreement, **mood-swing**, heartbeat, sensitive dependence, wide-stop parabolic, Einstein diffusion, Tesla resonance, Tesla 3-6-9, Maya calendar, lunar/digits/coin-flip controls | **mood-swing filter passed vs V68**; blends were smoother but did not beat V68 every period; 3-6-9 passed vs holding but any 3 short lengths do as well; all 3 nonsense controls failed (good: the test isn't leaking luck) |
+
+## Paper trackers running
+
+| Tracker | What it does |
+|---|---|
+| BTC paper bot (daily) | 100-day trend, monthly buying, zero-fee grid side by side |
+| ETH short tracker (twice an hour) | paper shorts on Coinbase US futures prices using the live rule mirrored |
+
+---
+
+## What we learned (patterns across all 79 versions)
+
+1. **Trend-following on daily candles is the only thing that keeps working**: 100-day rule, V68,
+   flock, adaptive crossover, vote, EMA. They all make money mostly by stepping
+   aside during crashes.
+2. **Buying dips loses** in crypto: RSI dips, reversion, ambush, deep discounts, fear
+   buying, bear bounces.
+3. **Fast trading loses to fees**: intraday, daily targets, hour-of-day, scalps.
+   0.1-0.2% per round trip every day is 35-70% a year.
+4. **Outside data rarely helps**: sentiment, attention, fees, on-chain, outside
+   markets, options skew (too little history to judge).
+5. **Sizing is a dial, not an edge**: bigger bets = bigger gains and bigger falls.
+6. **Nothing reached 1% a day** or 1-2% a week steadily. The best (V68) averages
+   very roughly 0.1-0.2% a day in good years, with long flat stretches in cash.
+
+## What we're missing (gaps worth filling)
+
+1. **Real out-of-sample proof.** Every test reuses the same 2017-2026 ETH history.
+   After ~200 variants some "passes" are luck. The only clean test left is
+   *forward paper trading*: V68 (and the BTC-agreement add-on) are not on paper yet.
+2. **Earning something while in cash.** Trend strategies sit in cash 50-65% of the
+   time. A few percent a year on idle cash (where your account allows it) would add
+   more, more reliably, than most signals tested.
+3. **Cheaper execution.** Binance.US maker orders are 0%. Strategies that trade a lot
+   (acceleration, EMA V68, volume clock) were close and may pass with limit-order
+   entries. Untested: V68/acceleration with maker-fee costs.
+4. **The short side of V68** in bear markets via Coinbase US futures (long/short V68
+   made +115% in 2025-now in V68's own test) has not been paper-tracked.
+5. **Diversifying the trend book**: V68 on ETH+BTC 50/50 gave the best deposit result
+   ($12,718 vs $11,547 ETH only). A wider basket with the same rule is untested.
+6. **Combining the near-winners** (V79): blends cut the worst fall (-16% to -31%) but made less money than V68.
+7. **Order-book data** and **liquidation data**: no free history, so these can't be
+   tested honestly yet.
+
+Last updated 2026-12-16 after V79.
