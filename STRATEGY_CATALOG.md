@@ -25,7 +25,7 @@ result beat 99% of the random copies.
 | Withdrawn (failed robustness) | V79-MO mood-swing filter on V68 | passed in V79, but in V80 only 2 of 27 nearby settings beat V68 and it hurt V68 on BTC: a lucky setting, not an edge |
 | Passed (weaker than V68) | V72-D Flock | buy ETH when most coins turn up together |
 | Passed vs holding (not vs V68) | V78 crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover's 2025-now win failed robustness in V84 |
-| Near miss | V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
+| Near miss | V86 ETH-vs-BTC momentum ranking, V86 V68 + BTC-trend layer, V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
 | Everything else | about 60 versions / 200+ rule variants | no edge after costs and luck checks |
 
 ---
@@ -103,6 +103,7 @@ result beat 99% of the random copies.
 | V83 | Bitcoin lead (BTC breaks out first), skip Fed/jobs-report days, ETH/BTC ratio filter on V68, drawdown recovery | none passed. Bitcoin lead 98.5% luck but trailed holding in 2021-24; skipping macro days hurt (event days averaged +0.54% vs +0.24%); ratio filter +80% in 2025-now but +23% vs +231% in 2021-24; recovery buying lost 52% in 2025-now |
 | V84 | adaptive crossover robustness grid, two-sided squeeze (paper shorts), Bitcoin dominance filter, funding crowding filter (Deribit), month seasonality | none passed. **Adaptive crossover withdrawn as a contender**: only 2/9 nearby settings beat holding and 4/9 beat V68 in 2025-now (range -34% to +49%); squeeze lost in 2021-24; dominance filter -29% in 2021-24; funding filter cut 2021-24 gains in half; best months (Jan-May, Dec) beat only 72.5% of random month sets |
 | V85 | liquidity sweep, exchange-inflow spikes (CoinMetrics), V68 trading on one weekday, ETH/BTC laggard | none passed. Sweeps were followed by FALLS (lost 48-60% in each period, luck 0%); inflow filter cut 2021-24 gains in half; Monday-only V68 ranked 4th of 7 days; laggard lost 36% in 2025-now |
+| V86 | RSI-2 mean reversion, ETH-vs-BTC momentum ranking, own-volatility target, crash stop, layered build on V68 | none passed. Momentum ranking beat holding with luck 100% (+6,066% in 2017-20) but failed the 84-day neighbour and was +7% in 2025-now; layered build kept only 'BTC above its 50-day average' (the V71-F idea, found again independently): 2023-now +151% vs V68 +134%, smaller fall, but luck 83% |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -130,7 +131,7 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 
 ---
 
-## What we learned (patterns across all 85 versions)
+## What we learned (patterns across all 86 versions)
 
 1. **Trend-following on daily candles is the only thing that keeps working**: 100-day rule, V68,
    flock, adaptive crossover, vote, EMA. They all make money mostly by stepping
@@ -166,4 +167,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-16 after V85.
+Last updated 2026-12-16 after V86.
