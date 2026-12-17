@@ -25,7 +25,7 @@ result beat 99% of the random copies.
 | Withdrawn (failed robustness) | V79-MO mood-swing filter on V68 | passed in V79, but in V80 only 2 of 27 nearby settings beat V68 and it hurt V68 on BTC: a lucky setting, not an edge |
 | Passed (weaker than V68) | V72-D Flock | buy ETH when most coins turn up together |
 | Passed vs holding (not vs V68) | V87 two-scale 3-6-9 vote, V78 crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover's 2025-now win failed robustness in V84 |
-| Near miss | V88 escape velocity (97%), V86 ETH-vs-BTC momentum ranking, V86 V68 + BTC-trend layer, V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
+| Near miss | V89 Oracle (97%), V89 Phoenix (89%, never fired 2021-24), V88 escape velocity (97%), V86 ETH-vs-BTC momentum ranking, V86 V68 + BTC-trend layer, V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
 | Everything else | about 60 versions / 200+ rule variants | no edge after costs and luck checks |
 
 ---
@@ -106,6 +106,7 @@ result beat 99% of the random copies.
 | V86 | RSI-2 mean reversion, ETH-vs-BTC momentum ranking, own-volatility target, crash stop, layered build on V68 | none passed. Momentum ranking beat holding with luck 100% (+6,066% in 2017-20) but failed the 84-day neighbour and was +7% in 2025-now; layered build kept only 'BTC above its 50-day average' (the V71-F idea, found again independently): 2023-now +151% vs V68 +134%, smaller fall, but luck 83% |
 | V87 | Tesla 3-6-9 reshaped: combine (3-6-9 + 30-60-90 vote), invert (buy 3-6-9 dips above the 90-day avg), switch by volatility | **combine beat holding in every period (luck 100%, neighbours held)** and beat V68 in 2021-24 (+340% vs +231%), but only beat 90% of random length sets (3-6-9 itself isn't special) and made +4.5% in 2025-now vs +16.5%; invert +66% in 2025-now but +17% in 2021-24; switch -39% in 2025-now |
 | V88 | geomagnetic storms (Kp index, GFZ), escape velocity (orbital physics), sunspots | storms: ETH did NOT fall after storms (+1.55% over 6 days vs +1.45% normal), filter luck 58.5%; **escape velocity beat holding every period with luck 97% (promising, not a pass)**, +31% in 2025-now with a -13% worst fall, failed the 260-day neighbour; sunspots: high-sunspot months averaged 0% vs +17% (under one solar cycle - not tradeable) |
+| V89 | mythical: Phoenix (buy the rebirth after a 40%+ crash: reclaim of the 20-day average on 1.5x volume, out below it), Oracle (hold only while trend, rising volume and calm volatility all agree) | Phoenix: 13 rebirths, in the market 5% of days, never fired in 2021-24 so it failed that period, luck 89%, worst fall -12%, 2025-now +38% vs V68 +16.5%, neighbours failed; Oracle (3 of 3): luck 97% (promising, not a pass) but only +5.5% in 2021-24, neighbours failed; diagnostic 2-of-3 Oracle beat holding every period (luck 99.5%) but trailed V68's Sharpe in 2017-20 and 2025-now - not adopted |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -170,4 +171,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-16 after V88.
+Last updated 2026-12-17 after V89.
