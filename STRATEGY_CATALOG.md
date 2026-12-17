@@ -24,7 +24,7 @@ result beat 99% of the random copies.
 | Withdrawn (failed robustness) | V79-MO mood-swing filter on V68 | passed in V79, but in V80 only 2 of 27 nearby settings beat V68 and it hurt V68 on BTC: a lucky setting, not an edge |
 | Passed (weaker than V68) | V72-D Flock | buy ETH when most coins turn up together |
 | Passed vs holding (not vs V68) | V78 adaptive crossover, crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover beat V68 in 2025-now (+36% vs +17%) |
-| Near miss | V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
+| Near miss | V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
 | Everything else | about 60 versions / 200+ rule variants | no edge after costs and luck checks |
 
 ---
@@ -97,6 +97,7 @@ result beat 99% of the random copies.
 | V78 | adaptive crossover, crossover vote, gap acceleration, EMA trend, flipped losers, weekend drift | 4 trend variants passed vs holding, none beat V68 overall |
 | V79 | blend of 6 near-winners, majority, immune system, tournament, regret minimizer, disagreement, **mood-swing**, heartbeat, sensitive dependence, wide-stop parabolic, Einstein diffusion, Tesla resonance, Tesla 3-6-9, Maya calendar, lunar/digits/coin-flip controls | **mood-swing filter passed vs V68**; blends were smoother but did not beat V68 every period; 3-6-9 passed vs holding but any 3 short lengths do as well; all 3 nonsense controls failed (good: the test isn't leaking luck) |
 | V80 | mood-filter robustness grid, Tao hidden lags, Fibonacci retracement, letter code, Morse code | **mood filter withdrawn** (2/27 settings, fails on BTC); Tao found one echo (6 days, +) - 96% luck, not a pass; Fibonacci levels no better than random levels (44%); letter code 78%; Morse code beat luck but lost to holding in 2021-24 and moves after the pattern were no bigger than usual |
+| V81 | turtle breakout, near 1-year high, NR7 squeeze, strong close on volume, Bollinger band walk, round-number breakout, halving cycle; filters: vol-of-vol, efficiency ratio, volume participation, positive skew, variance ratio | none passed. Turtle (luck 99.5%) and halving cycle (99%) beat holding but failed at nearby settings; positive-skew filter beat V68 every period (2025-now +31% vs +17%) but luck 98.5% and neighbours failed; round numbers don't matter |
 
 ## Paper trackers running
 
@@ -108,7 +109,7 @@ result beat 99% of the random copies.
 
 ---
 
-## What we learned (patterns across all 80 versions)
+## What we learned (patterns across all 81 versions)
 
 1. **Trend-following on daily candles is the only thing that keeps working**: 100-day rule, V68,
    flock, adaptive crossover, vote, EMA. They all make money mostly by stepping
@@ -145,4 +146,4 @@ result beat 99% of the random copies.
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-16 after V80.
+Last updated 2026-12-16 after V81.
