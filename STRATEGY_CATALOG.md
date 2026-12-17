@@ -24,7 +24,7 @@ result beat 99% of the random copies.
 | Passed | V71-F BTC agreement for the live bot | live bot only buys when BTC is above its 50-day average. $178.60 vs $163.34 since 2021; just beat luck |
 | Withdrawn (failed robustness) | V79-MO mood-swing filter on V68 | passed in V79, but in V80 only 2 of 27 nearby settings beat V68 and it hurt V68 on BTC: a lucky setting, not an edge |
 | Passed (weaker than V68) | V72-D Flock | buy ETH when most coins turn up together |
-| Passed vs holding (not vs V68) | V78 adaptive crossover, crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover beat V68 in 2025-now (+36% vs +17%) |
+| Passed vs holding (not vs V68) | V78 crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover's 2025-now win failed robustness in V84 |
 | Near miss | V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
 | Everything else | about 60 versions / 200+ rule variants | no edge after costs and luck checks |
 
@@ -101,6 +101,7 @@ result beat 99% of the random copies.
 | V81 | turtle breakout, near 1-year high, NR7 squeeze, strong close on volume, Bollinger band walk, round-number breakout, halving cycle; filters: vol-of-vol, efficiency ratio, volume participation, positive skew, variance ratio | none passed. Turtle (luck 99.5%) and halving cycle (99%) beat holding but failed at nearby settings; positive-skew filter beat V68 every period (2025-now +31% vs +17%) but luck 98.5% and neighbours failed; round numbers don't matter |
 | V82 | V68 with zero-fee limit orders (fallback 1/3/never days), faster V68 versions with free trading | limit orders filled 99% of the time but gained only ~$200 on $7,200 deposited since 2021 and tied/lost in 2017-20; with a worse queue spot they lose. No-band V68 beat V68 at the main setting but not with a worse queue -> not worth changing |
 | V83 | Bitcoin lead (BTC breaks out first), skip Fed/jobs-report days, ETH/BTC ratio filter on V68, drawdown recovery | none passed. Bitcoin lead 98.5% luck but trailed holding in 2021-24; skipping macro days hurt (event days averaged +0.54% vs +0.24%); ratio filter +80% in 2025-now but +23% vs +231% in 2021-24; recovery buying lost 52% in 2025-now |
+| V84 | adaptive crossover robustness grid, two-sided squeeze (paper shorts), Bitcoin dominance filter, funding crowding filter (Deribit), month seasonality | none passed. **Adaptive crossover withdrawn as a contender**: only 2/9 nearby settings beat holding and 4/9 beat V68 in 2025-now (range -34% to +49%); squeeze lost in 2021-24; dominance filter -29% in 2021-24; funding filter cut 2021-24 gains in half; best months (Jan-May, Dec) beat only 72.5% of random month sets |
 
 ## Paper trackers running
 
@@ -112,7 +113,7 @@ result beat 99% of the random copies.
 
 ---
 
-## What we learned (patterns across all 83 versions)
+## What we learned (patterns across all 84 versions)
 
 1. **Trend-following on daily candles is the only thing that keeps working**: 100-day rule, V68,
    flock, adaptive crossover, vote, EMA. They all make money mostly by stepping
@@ -148,4 +149,4 @@ result beat 99% of the random copies.
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-16 after V83.
+Last updated 2026-12-16 after V84.
