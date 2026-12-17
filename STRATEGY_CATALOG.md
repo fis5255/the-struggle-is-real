@@ -102,6 +102,23 @@ result beat 99% of the random copies.
 | V82 | V68 with zero-fee limit orders (fallback 1/3/never days), faster V68 versions with free trading | limit orders filled 99% of the time but gained only ~$200 on $7,200 deposited since 2021 and tied/lost in 2017-20; with a worse queue spot they lose. No-band V68 beat V68 at the main setting but not with a worse queue -> not worth changing |
 | V83 | Bitcoin lead (BTC breaks out first), skip Fed/jobs-report days, ETH/BTC ratio filter on V68, drawdown recovery | none passed. Bitcoin lead 98.5% luck but trailed holding in 2021-24; skipping macro days hurt (event days averaged +0.54% vs +0.24%); ratio filter +80% in 2025-now but +23% vs +231% in 2021-24; recovery buying lost 52% in 2025-now |
 | V84 | adaptive crossover robustness grid, two-sided squeeze (paper shorts), Bitcoin dominance filter, funding crowding filter (Deribit), month seasonality | none passed. **Adaptive crossover withdrawn as a contender**: only 2/9 nearby settings beat holding and 4/9 beat V68 in 2025-now (range -34% to +49%); squeeze lost in 2021-24; dominance filter -29% in 2021-24; funding filter cut 2021-24 gains in half; best months (Jan-May, Dec) beat only 72.5% of random month sets |
+| V85 | liquidity sweep, exchange-inflow spikes (CoinMetrics), V68 trading on one weekday, ETH/BTC laggard | none passed. Sweeps were followed by FALLS (lost 48-60% in each period, luck 0%); inflow filter cut 2021-24 gains in half; Monday-only V68 ranked 4th of 7 days; laggard lost 36% in 2025-now |
+
+## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
+
+From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so this is a look back, not a pick list.
+
+| Strategy | Return | Worst fall | $100+$100/mo ($2,400 in) |
+|---|---|---|---|
+| V68 long/short (paper futures) | +97% | -27% | $3,864 |
+| V68 + ETH/BTC ratio (failed 2021-24) | +78% | -17% | $3,285 |
+| V52 live swing bot rule | +34% | -17% | $2,731 |
+| V68 + mood filter (withdrawn) | +33% | -19% | $2,655 |
+| V78 adaptive crossover (failed robustness) | +35% | -26% | $2,429 |
+| V68 (live) | +15% | -24% | $2,543 |
+| V68 on ETH+BTC 50/50 | +8% | -23% | $2,497 |
+| Hold ETH | -59% | -73% | $1,353 |
+| Hold BTC | -53% | -66% | $1,270 |
 
 ## Paper trackers running
 
@@ -113,7 +130,7 @@ result beat 99% of the random copies.
 
 ---
 
-## What we learned (patterns across all 84 versions)
+## What we learned (patterns across all 85 versions)
 
 1. **Trend-following on daily candles is the only thing that keeps working**: 100-day rule, V68,
    flock, adaptive crossover, vote, EMA. They all make money mostly by stepping
@@ -149,4 +166,4 @@ result beat 99% of the random copies.
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-16 after V84.
+Last updated 2026-12-16 after V85.
