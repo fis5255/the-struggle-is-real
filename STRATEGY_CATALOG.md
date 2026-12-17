@@ -104,6 +104,7 @@ result beat 99% of the random copies.
 |---|---|
 | BTC paper bot (daily) | 100-day trend, monthly buying, zero-fee grid side by side |
 | ETH short tracker (twice an hour) | paper shorts on Coinbase US futures prices using the live rule mirrored |
+| V68 paper tracker (daily, added 2026-12-17) | V68 trend ensemble on ETH vs plain monthly buying, $100 + $100/month each; starts once merged to main |
 
 ---
 
@@ -129,7 +130,7 @@ result beat 99% of the random copies.
 
 1. **Real out-of-sample proof.** Every test reuses the same 2017-2026 ETH history.
    After ~200 variants some "passes" are luck. The only clean test left is
-   *forward paper trading*: V68 (and the BTC-agreement add-on) are not on paper yet.
+   *forward paper trading*: V68 paper tracker added 2026-12-17; the BTC-agreement add-on is not on paper yet.
 2. **Earning something while in cash.** Trend strategies sit in cash 50-65% of the
    time. A few percent a year on idle cash (where your account allows it) would add
    more, more reliably, than most signals tested.
