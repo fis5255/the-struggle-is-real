@@ -18,8 +18,8 @@ result beat 99% of the random copies.
 
 | Status | Strategy | Notes |
 |---|---|---|
-| **LIVE** | V52 ETH swing bot (half the account) | 24h breakout + 2x volume + trailing stop + 50-day filter |
-| **LIVE (from 2026-12-17)** | V68 trend ensemble (other half) | runs once a day in the same job; split 50/50, reset monthly; `V68_SHARE=0` turns it off |
+| **LIVE, idle (from 2026-12-17)** | V52 ETH swing bot (no cash of its own) | 24h breakout + 2x volume + trailing stop + 50-day filter; still runs hourly but skips signals while V68 holds 100% |
+| **LIVE (from 2026-12-17)** | V68 trend ensemble (whole account) | runs once a day in the same job; 100% of the account since PR #7 (was 50/50); re-split on new month, share change or a $5+ deposit; `V68_SHARE` variable overrides |
 | **Best overall** | V68 trend ensemble | ETH vs its 20/50/100/150/200-day averages, sized to 50% volatility. 2017-20 +2,776%, 2021-24 +231%, 2025-now +17%; worst fall -37% |
 | Passed | V71-F BTC agreement for the live bot | live bot only buys when BTC is above its 50-day average. $178.60 vs $163.34 since 2021; just beat luck |
 | Withdrawn (failed robustness) | V79-MO mood-swing filter on V68 | passed in V79, but in V80 only 2 of 27 nearby settings beat V68 and it hurt V68 on BTC: a lucky setting, not an edge |
