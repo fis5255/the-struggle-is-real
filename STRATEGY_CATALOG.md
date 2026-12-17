@@ -129,7 +129,8 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 |---|---|
 | BTC paper bot (daily) | 100-day trend, monthly buying, zero-fee grid side by side |
 | ETH short tracker (twice an hour) | paper shorts on Coinbase US futures prices using the live rule mirrored |
-| V68 paper tracker (daily, added 2026-12-17) | V68 trend ensemble on ETH vs plain monthly buying, $100 + $100/month each; starts once merged to main |
+| V68 paper tracker (daily 00:41 UTC, from 2026-12-17) | V68 trend ensemble on ETH vs plain monthly buying, $100 + $100/month each |
+| V68 long/short paper tracker (daily 00:47 UTC, from 2026-12-17) | V68 with paper shorts on Coinbase US futures prices vs long-only, $100 + $100/month each; opened 69% short at $1,421 |
 
 ---
 
