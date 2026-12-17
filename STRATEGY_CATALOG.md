@@ -107,6 +107,7 @@ result beat 99% of the random copies.
 | V87 | Tesla 3-6-9 reshaped: combine (3-6-9 + 30-60-90 vote), invert (buy 3-6-9 dips above the 90-day avg), switch by volatility | **combine beat holding in every period (luck 100%, neighbours held)** and beat V68 in 2021-24 (+340% vs +231%), but only beat 90% of random length sets (3-6-9 itself isn't special) and made +4.5% in 2025-now vs +16.5%; invert +66% in 2025-now but +17% in 2021-24; switch -39% in 2025-now |
 | V88 | geomagnetic storms (Kp index, GFZ), escape velocity (orbital physics), sunspots | storms: ETH did NOT fall after storms (+1.55% over 6 days vs +1.45% normal), filter luck 58.5%; **escape velocity beat holding every period with luck 97% (promising, not a pass)**, +31% in 2025-now with a -13% worst fall, failed the 260-day neighbour; sunspots: high-sunspot months averaged 0% vs +17% (under one solar cycle - not tradeable) |
 | V89 | mythical: Phoenix (buy the rebirth after a 40%+ crash: reclaim of the 20-day average on 1.5x volume, out below it), Oracle (hold only while trend, rising volume and calm volatility all agree) | Phoenix: 13 rebirths, in the market 5% of days, never fired in 2021-24 so it failed that period, luck 89%, worst fall -12%, 2025-now +38% vs V68 +16.5%, neighbours failed; Oracle (3 of 3): luck 97% (promising, not a pass) but only +5.5% in 2021-24, neighbours failed; follow-up depth sweep (20-day avg and 1.5x volume fixed): 30% crash fired 17 times, +15.8% in 2021-24 but far below holding, luck 82%; 40% luck 88%; 50% luck 91% and +45% in 2025-now - deeper is better lately, but none pass; Oracle luck 98.5% on the rerun; diagnostic 2-of-3 Oracle beat holding every period (luck 99.5%) but trailed V68's Sharpe in 2017-20 and 2025-now - not adopted |
+| V90 | anti-reversal: fade the breakdown (buy when an uptrend closes below its 20-day avg, hold 10 days, out below the 100-day) and fade the bounce (V68 stays out 10 days after a downtrend closes above its 20-day avg) | fake turns are NOT reliable: 10 days after a breakdown ETH averaged +3.7% vs +2.5% on all days, but rose only 48% of the time; after a bounce +2.1% (no worse than normal). Fade the breakdown: luck 82%, +17% in 2021-24 vs holding +352%; fade the bounce: cost V68 (2021-24 +130% vs +231%), luck 65.5% - neither passes |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -171,4 +172,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-17 after V89.
+Last updated 2026-12-17 after V90.
