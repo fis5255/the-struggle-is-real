@@ -99,6 +99,7 @@ result beat 99% of the random copies.
 | V79 | blend of 6 near-winners, majority, immune system, tournament, regret minimizer, disagreement, **mood-swing**, heartbeat, sensitive dependence, wide-stop parabolic, Einstein diffusion, Tesla resonance, Tesla 3-6-9, Maya calendar, lunar/digits/coin-flip controls | **mood-swing filter passed vs V68**; blends were smoother but did not beat V68 every period; 3-6-9 passed vs holding but any 3 short lengths do as well; all 3 nonsense controls failed (good: the test isn't leaking luck) |
 | V80 | mood-filter robustness grid, Tao hidden lags, Fibonacci retracement, letter code, Morse code | **mood filter withdrawn** (2/27 settings, fails on BTC); Tao found one echo (6 days, +) - 96% luck, not a pass; Fibonacci levels no better than random levels (44%); letter code 78%; Morse code beat luck but lost to holding in 2021-24 and moves after the pattern were no bigger than usual |
 | V81 | turtle breakout, near 1-year high, NR7 squeeze, strong close on volume, Bollinger band walk, round-number breakout, halving cycle; filters: vol-of-vol, efficiency ratio, volume participation, positive skew, variance ratio | none passed. Turtle (luck 99.5%) and halving cycle (99%) beat holding but failed at nearby settings; positive-skew filter beat V68 every period (2025-now +31% vs +17%) but luck 98.5% and neighbours failed; round numbers don't matter |
+| V82 | V68 with zero-fee limit orders (fallback 1/3/never days), faster V68 versions with free trading | limit orders filled 99% of the time but gained only ~$200 on $7,200 deposited since 2021 and tied/lost in 2017-20; with a worse queue spot they lose. No-band V68 beat V68 at the main setting but not with a worse queue -> not worth changing |
 
 ## Paper trackers running
 
@@ -110,7 +111,7 @@ result beat 99% of the random copies.
 
 ---
 
-## What we learned (patterns across all 81 versions)
+## What we learned (patterns across all 82 versions)
 
 1. **Trend-following on daily candles is the only thing that keeps working**: 100-day rule, V68,
    flock, adaptive crossover, vote, EMA. They all make money mostly by stepping
@@ -132,13 +133,12 @@ result beat 99% of the random copies.
 
 1. **Real out-of-sample proof.** Every test reuses the same 2017-2026 ETH history.
    After ~200 variants some "passes" are luck. The only clean test left is
-   *forward paper trading*: V68 paper tracker added 2026-12-17; the BTC-agreement add-on is not on paper yet.
+   *forward paper trading*: V68 paper tracker added 2026-12-17 and V68 is live on half the account; the BTC-agreement add-on is not on paper yet.
 2. **Earning something while in cash.** Trend strategies sit in cash 50-65% of the
    time. A few percent a year on idle cash (where your account allows it) would add
    more, more reliably, than most signals tested.
-3. **Cheaper execution.** Binance.US maker orders are 0%. Strategies that trade a lot
-   (acceleration, EMA V68, volume clock) were close and may pass with limit-order
-   entries. Untested: V68/acceleration with maker-fee costs.
+3. **Cheaper execution.** Tested in V82: zero-fee limit orders barely help V68
+   (it trades too rarely for fees to matter) and faster versions don't gain enough.
 4. **The short side of V68** in bear markets via Coinbase US futures (long/short V68
    made +115% in 2025-now in V68's own test) has not been paper-tracked.
 5. **Diversifying the trend book**: V68 on ETH+BTC 50/50 gave the best deposit result
@@ -147,4 +147,4 @@ result beat 99% of the random copies.
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-16 after V81.
+Last updated 2026-12-16 after V82.
