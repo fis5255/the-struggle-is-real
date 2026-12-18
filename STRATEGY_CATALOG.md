@@ -117,6 +117,7 @@ result beat 99% of the random copies.
 | V97 | manifest (hold while the three famous signals agree: above the 200-day, golden cross, above the 21-week EMA), fair value by network usage (Metcalfe: market value vs active addresses), fair value by stretch (distance from the 200-day in standard deviations), bad mood turning (extreme fear in the last 10 days + close back above the 20-day) | **manifest: beat holding every period, luck 96.5% (promising, not a pass), one neighbour failed**; network fair value 48.5%; stretch 0%; bad mood turning 55.5%. Mood check: ETH's next 10 days averaged +1.5% after extreme fear and +5.4% after extreme greed (all days +1.1%) - fear is not a reliable buy signal. Today: Fear & Greed 8 (extreme fear); ETH 0.58x its network fair value, -1.17 sd stretched |
 | V98 | robustness checks (current standard + neighbours) for the six V94 XRP passes, and the Tokyo-morning effect | **flock PASSES on XRP (luck 100%, both neighbours held)**; **disagreement filter PASSES vs V68 on XRP (luck 100%, both neighbours)**; XRP/BTC relative trend 97% with both neighbours (promising); gap acceleration and 3-6-9 fail robustness (3-6-9 beats only 85.5% of random lengths); best-2-weekdays 93.5%, neighbours failed. Tokyo morning before fees beats the same window at other hours: ETH 100%, BTC 95.5%, XRP 27.5% - on ETH it is fading (+9.5 bp/hour in 2017-20, +2.6 in 2021-24, +0.5 since 2025) and fees make it untradeable anyway |
 | V99 | flock on ETH under the current standard | **PASSES vs holding ETH (luck 99.5%, both neighbours held)** - the only rule to pass the full standard on both ETH and XRP. But it does not beat V68 on ETH: 2025-now -6.8% vs V68 +16.5%; half flock + half V68 had the best full-history Sharpe (1.16 vs 1.04) but also lost to V68 since 2025. Not adopted; now on paper (Flock paper tracker) |
+| V100 | deja vu (analog forecasting): find the 20 past 30-day shapes most like today, hold ETH if what followed them averaged up | does NOT pass. Standalone luck 83% (2017-20 Sharpe 0.73 vs hold 0.79; 2025-now -43%); as a V68 filter luck 74.5%, -19.5% since 2025 vs V68 +16.5%. Up forecasts were followed by +0.9% over 10 days vs -0.5% after down forecasts, direction right 52% of the time |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -182,4 +183,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-17 after V99.
+Last updated 2026-12-18 after V100.
