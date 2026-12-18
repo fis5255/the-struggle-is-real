@@ -24,7 +24,7 @@ result beat 99% of the random copies.
 | Passed | V71-F BTC agreement for the live bot | live bot only buys when BTC is above its 50-day average. $178.60 vs $163.34 since 2021; just beat luck |
 | Withdrawn (failed robustness) | V79-MO mood-swing filter on V68 | passed in V79, but in V80 only 2 of 27 nearby settings beat V68 and it hurt V68 on BTC: a lucky setting, not an edge |
 | Passed (weaker than V68) | V72-D Flock | buy ETH when most coins turn up together |
-| Passed vs holding (not vs V68) | V87 two-scale 3-6-9 vote, V78 crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover's 2025-now win failed robustness in V84 |
+| Passed vs holding (not vs V68) | V101 flow-through (robust), V87 two-scale 3-6-9 vote, V78 crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover's 2025-now win failed robustness in V84 |
 | Near miss | V97 manifest (96.5%), V92 pi (luck 100%, lost 2021-24), V89 Oracle (97%), V89 Phoenix (89%, never fired 2021-24), V88 escape velocity (97%), V86 ETH-vs-BTC momentum ranking, V86 V68 + BTC-trend layer, V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
 | Everything else | about 60 versions / 200+ rule variants | no edge after costs and luck checks |
 
@@ -118,6 +118,7 @@ result beat 99% of the random copies.
 | V98 | robustness checks (current standard + neighbours) for the six V94 XRP passes, and the Tokyo-morning effect | **flock PASSES on XRP (luck 100%, both neighbours held)**; **disagreement filter PASSES vs V68 on XRP (luck 100%, both neighbours)**; XRP/BTC relative trend 97% with both neighbours (promising); gap acceleration and 3-6-9 fail robustness (3-6-9 beats only 85.5% of random lengths); best-2-weekdays 93.5%, neighbours failed. Tokyo morning before fees beats the same window at other hours: ETH 100%, BTC 95.5%, XRP 27.5% - on ETH it is fading (+9.5 bp/hour in 2017-20, +2.6 in 2021-24, +0.5 since 2025) and fees make it untradeable anyway |
 | V99 | flock on ETH under the current standard | **PASSES vs holding ETH (luck 99.5%, both neighbours held)** - the only rule to pass the full standard on both ETH and XRP. But it does not beat V68 on ETH: 2025-now -6.8% vs V68 +16.5%; half flock + half V68 had the best full-history Sharpe (1.16 vs 1.04) but also lost to V68 since 2025. Not adopted; now on paper (Flock paper tracker) |
 | V100 | deja vu (analog forecasting): find the 20 past 30-day shapes most like today, hold ETH if what followed them averaged up | does NOT pass. Standalone luck 83% (2017-20 Sharpe 0.73 vs hold 0.79; 2025-now -43%); as a V68 filter luck 74.5%, -19.5% since 2025 vs V68 +16.5%. Up forecasts were followed by +0.9% over 10 days vs -0.5% after down forecasts, direction right 52% of the time |
+| V101 | squeeze release (Bollinger inside Keltner), crowded shorts (Deribit funding in its bottom 10%), total-market flow (CoinMetrics caps of 23 coins, chained): flow filter on V68 and flow-through (market up over 30 days but ETH lagging -> buy, sell when the market 30-day change turns down) | **FLOW-THROUGH PASSES vs holding ETH (luck 100%, both neighbours held)**: 2017-20 Sharpe 2.33 vs 1.57, 2021-24 1.35 vs 0.87, but 2025-now -14.7% vs V68 +16.5%, so it does not beat V68. Flow filter on V68 luck 100% and beat V68 2017-24 but lost 2025-now (+3.0% vs +16.5%) - does not pass. ETH next 30 days +14.7% after market inflow vs +1.9% after outflow. Squeeze 98.5%, lost 2021-24; crowded shorts 32% (only 15 entries). Today: market -25% over 30 days, all three flow/squeeze rules out |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -183,4 +184,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-18 after V100.
+Last updated 2026-12-18 after V101.
