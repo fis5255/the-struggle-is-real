@@ -25,7 +25,7 @@ result beat 99% of the random copies.
 | Withdrawn (failed robustness) | V79-MO mood-swing filter on V68 | passed in V79, but in V80 only 2 of 27 nearby settings beat V68 and it hurt V68 on BTC: a lucky setting, not an edge |
 | Passed (weaker than V68) | V72-D Flock | buy ETH when most coins turn up together |
 | Passed vs holding (not vs V68) | V101 flow-through (robust), V87 two-scale 3-6-9 vote, V78 crossover vote, gap acceleration, EMA version of V68 | trend-followers like V68. Adaptive crossover's 2025-now win failed robustness in V84 |
-| Near miss | V97 manifest (96.5%), V92 pi (luck 100%, lost 2021-24), V89 Oracle (97%), V89 Phoenix (89%, never fired 2021-24), V88 escape velocity (97%), V86 ETH-vs-BTC momentum ranking, V86 V68 + BTC-trend layer, V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
+| Near miss | V106 tantrum (luck 100%, one neighbour failed), V97 manifest (96.5%), V92 pi (luck 100%, lost 2021-24), V89 Oracle (97%), V89 Phoenix (89%, never fired 2021-24), V88 escape velocity (97%), V86 ETH-vs-BTC momentum ranking, V86 V68 + BTC-trend layer, V81 positive-skew filter on V68 (98.5%, neighbours failed), V81 turtle breakout, V80 Tao lag-6 echo (luck 96%), V80 Morse code (luck 99.5%, lost to holding in 2021-24), V69-B ETH/BTC relative trend, V70 steady coins, V74-K1 options fear filter, V76 breakout pyramid, V76 volume clock, V77 exponential acceleration | beat chance but failed a period or the comparison |
 | Everything else | about 60 versions / 200+ rule variants | no edge after costs and luck checks |
 
 ---
@@ -123,6 +123,7 @@ result beat 99% of the random copies.
 | V103 | unfairly beaten down: buy (3 slots, 20 days) big coins that fell 20%+ and lagged the basket median by 15+ points over 30 days while active addresses held up (27 coins with CoinMetrics activity) | **fails badly**: luck 17%, full Sharpe -0.01 vs equal-weight basket 0.60; 2021-24 -51% vs basket +178%, 2025-now -66%. Beaten-down coins beat the basket over the next 20 days only 39% of the time (42% without the usage check): laggards keep lagging (momentum, not snap-back) |
 | V104 | market denominator (ETH priced in total-market units: 1a buy when cheap, z <= -1 vs 365 days; 1b hold while the ratio is above its 50-day average), trendline breakout (falling line through swing highs, support line through swing lows), V68 with weighted averages (3a linear WMA, 3b volume-weighted) | none passed. Cheap luck 33% (-2% in 2017-20); ratio trend 59% (-16% in 2021-24, but +83% since 2025); trendline 84.5% (+36% vs hold +352% in 2021-24). WMA V68 is a near twin of V68 (full Sharpe 1.44 vs 1.44; 2025-now +18.8% vs +16.5% but 2021-24 Sharpe 0.97 vs 1.00, neighbours failed); VWMA 1.43 |
 | V105 | fairy tales: A dragon slain (40%+ crash within 120 days, volume under 60% of normal within 30 days, then close above the 50-day average -> buy; sell below the 100-day); B1 Goldilocks fit (best single moving average on 2017-2020, used unchanged from 2021); B2 walk-forward (each year the best average of the previous 3 years) | none passed. Dragon luck 68%, -20% in 2021-24 vs hold +352%. **Goldilocks is the textbook fantasy**: the 25-day average scored Sharpe 2.40 on 2017-2020 but 0.60 from 2021, ranked 48th of 60 lengths (V68 0.84). Walk-forward luck 92.5%, -5% since 2025. Lesson: the best-looking past setting is usually just luck |
+| V106 | spoiled little brat: A "I want it now" (hold tomorrow only after an up day); B tantrum (buy a new 20-day high; sell at -5% from entry, +15%, or after 10 days) | A fails (luck 55.5%, ~200 trades a year, -31% since 2025; the next day after an up day averaged +0.23% vs +0.25% after a down day). **B tantrum: beat holding every period with luck 100% but the x0.7 neighbour failed** (x1.3 held) - near miss. Sharpe 2.12 / 1.20 / 0.42 vs V68 2.19 / 1.00 / 0.42; worst fall -36%; 2025-now +13.6% vs V68 +16.5%. Endings: 37% tantrum, 34% got it, 29% bored |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -188,4 +189,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-18 after V105.
+Last updated 2026-12-18 after V106.
