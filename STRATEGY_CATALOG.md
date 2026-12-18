@@ -124,6 +124,7 @@ result beat 99% of the random copies.
 | V104 | market denominator (ETH priced in total-market units: 1a buy when cheap, z <= -1 vs 365 days; 1b hold while the ratio is above its 50-day average), trendline breakout (falling line through swing highs, support line through swing lows), V68 with weighted averages (3a linear WMA, 3b volume-weighted) | none passed. Cheap luck 33% (-2% in 2017-20); ratio trend 59% (-16% in 2021-24, but +83% since 2025); trendline 84.5% (+36% vs hold +352% in 2021-24). WMA V68 is a near twin of V68 (full Sharpe 1.44 vs 1.44; 2025-now +18.8% vs +16.5% but 2021-24 Sharpe 0.97 vs 1.00, neighbours failed); VWMA 1.43 |
 | V105 | fairy tales: A dragon slain (40%+ crash within 120 days, volume under 60% of normal within 30 days, then close above the 50-day average -> buy; sell below the 100-day); B1 Goldilocks fit (best single moving average on 2017-2020, used unchanged from 2021); B2 walk-forward (each year the best average of the previous 3 years) | none passed. Dragon luck 68%, -20% in 2021-24 vs hold +352%. **Goldilocks is the textbook fantasy**: the 25-day average scored Sharpe 2.40 on 2017-2020 but 0.60 from 2021, ranked 48th of 60 lengths (V68 0.84). Walk-forward luck 92.5%, -5% since 2025. Lesson: the best-looking past setting is usually just luck |
 | V106 | spoiled little brat: A "I want it now" (hold tomorrow only after an up day); B tantrum (buy a new 20-day high; sell at -5% from entry, +15%, or after 10 days) | A fails (luck 55.5%, ~200 trades a year, -31% since 2025; the next day after an up day averaged +0.23% vs +0.25% after a down day). **B tantrum: beat holding every period with luck 100% but the x0.7 neighbour failed** (x1.3 held) - near miss. Sharpe 2.12 / 1.20 / 0.42 vs V68 2.19 / 1.00 / 0.42; worst fall -36%; 2025-now +13.6% vs V68 +16.5%. Endings: 37% tantrum, 34% got it, 29% bored |
+| V107 | contagion: a coin is sick when down 10%+ over 7 days; infection = 7-day average share of 42 coins sick; spreading = infection higher than a week ago and above 10%. C1 hold ETH while not spreading; C2 V68 only while not spreading | none passed. C1 luck 48.5% (-42% since 2025); C2 luck 56.5% (2025-now -1% vs V68 +16.5%). ETH next 10 days +1.4% while spreading vs +1.6% otherwise - no real difference; by the time a selloff is visibly spreading, it is mostly priced in. Today: 13% of coins sick, down from 77% a week ago |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -189,4 +190,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-18 after V106.
+Last updated 2026-12-18 after V107.
