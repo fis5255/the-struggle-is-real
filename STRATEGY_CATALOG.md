@@ -121,6 +121,7 @@ result beat 99% of the random copies.
 | V101 | squeeze release (Bollinger inside Keltner), crowded shorts (Deribit funding in its bottom 10%), total-market flow (CoinMetrics caps of 23 coins, chained): flow filter on V68 and flow-through (market up over 30 days but ETH lagging -> buy, sell when the market 30-day change turns down) | **FLOW-THROUGH PASSES vs holding ETH (luck 100%, both neighbours held)**: 2017-20 Sharpe 2.33 vs 1.57, 2021-24 1.35 vs 0.87, but 2025-now -14.7% vs V68 +16.5%, so it does not beat V68. Flow filter on V68 luck 100% and beat V68 2017-24 but lost 2025-now (+3.0% vs +16.5%) - does not pass. ETH next 30 days +14.7% after market inflow vs +1.9% after outflow. Squeeze 98.5%, lost 2021-24; crowded shorts 32% (only 15 entries). Today: market -25% over 30 days, all three flow/squeeze rules out |
 | V102 | the combination: average of the 9 passed rules (C1), of those plus 10 near misses with luck >= 95% (C2, 19 rules), and a majority vote of all 19 (C3), judged against V68 | none beats V68 in every period, though all beat holding with luck 99.5-100%. **C2 everything blend is right on the line**: Sharpe 2.37 / 1.24 / 0.39 vs V68 2.19 / 1.00 / 0.42, worst fall -24% vs -37%, 2025-now +12.3% vs +16.5%; dropping any one of 15 rules tips it to a narrow win in every period, so it is a coin flip, not an edge (and the rules were picked on this same history). C1 2025-now +12.4%, C3 +8.0%. Best single rule since 2025: skew filter on V68 (+31.2%, but failed neighbours in V81). Today 18 of 19 rules are out of ETH |
 | V103 | unfairly beaten down: buy (3 slots, 20 days) big coins that fell 20%+ and lagged the basket median by 15+ points over 30 days while active addresses held up (27 coins with CoinMetrics activity) | **fails badly**: luck 17%, full Sharpe -0.01 vs equal-weight basket 0.60; 2021-24 -51% vs basket +178%, 2025-now -66%. Beaten-down coins beat the basket over the next 20 days only 39% of the time (42% without the usage check): laggards keep lagging (momentum, not snap-back) |
+| V104 | market denominator (ETH priced in total-market units: 1a buy when cheap, z <= -1 vs 365 days; 1b hold while the ratio is above its 50-day average), trendline breakout (falling line through swing highs, support line through swing lows), V68 with weighted averages (3a linear WMA, 3b volume-weighted) | none passed. Cheap luck 33% (-2% in 2017-20); ratio trend 59% (-16% in 2021-24, but +83% since 2025); trendline 84.5% (+36% vs hold +352% in 2021-24). WMA V68 is a near twin of V68 (full Sharpe 1.44 vs 1.44; 2025-now +18.8% vs +16.5% but 2021-24 Sharpe 0.97 vs 1.00, neighbours failed); VWMA 1.43 |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -146,7 +147,7 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 | ETH short tracker (twice an hour) | paper shorts on Coinbase US futures prices using the live rule mirrored |
 | V68 paper tracker (daily 00:41 UTC, from 2026-12-17) | V68 trend ensemble on ETH vs plain monthly buying, $100 + $100/month each |
 | V68 long/short paper tracker (daily 00:47 UTC, from 2026-12-17) | V68 with paper shorts on Coinbase US futures prices vs long-only, $100 + $100/month each; opened 69% short at $1,421 |
-| Flock paper tracker (daily 00:53 UTC, starts once merged to main) | Flock breadth rule on ETH vs half Flock + half V68 vs plain monthly buying, $100 + $100/month each |
+| Flock paper tracker (daily 00:53 UTC, from 2026-12-18) | Flock, half Flock + half V68, V101 flow-through and the V102 19-rule everything blend vs plain monthly buying, $100 + $100/month each (flow-through and the blend added once PR #9 is merged) |
 
 ---
 
@@ -186,4 +187,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-18 after V103.
+Last updated 2026-12-18 after V104.
