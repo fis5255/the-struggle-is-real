@@ -128,6 +128,7 @@ result beat 99% of the random copies.
 | V108 | tantrum robustness grid: stop 3.5/5/6.5% x target 10.5/15/19.5% x bored 7/10/13 days (27 settings, 20-day-high entry) + 14/26-day entries | **17 of 27 beat holding in every period - one short of the pre-set 18, so NOT robust**; only 2/27 beat V68 every period (target 15%, bored 13 days, stop 3.5% or 5%). Full-history Sharpe 1.10-1.69 across the grid (V68 1.44), but 2025-now ranges from -10% to +52% depending on the setting, and the 14- and 26-day entries both failed. A genuine breakout-plus-time-exit family, but too setting-sensitive to trust |
 | V109 | FOMO (ETH +20% in 10 days with volume 2x normal): A1 join the crowd for 20 days, A2 V68 out for 20 days after; chess: B1 material count (queen 9 above 200-day avg, rooks 5+5 above 100-day and rising 50-day, bishop 3 positive 30-day return, knight 3 calm volatility, pawn 1 BTC above 50-day; hold when >= 13/26, sized by material), B2 one move ahead (V68 scored after a typical bad day tomorrow) | **B1 CHESS MATERIAL PASSES vs holding ETH (luck 100%, both neighbours held)**: Sharpe 1.48 / 1.20 / 0.41 vs V68 1.45 / 1.00 / 0.42 over the same days, worst fall -33%, 2025-now +15.7% vs V68 +16.5% - ties V68 since 2025, so does not beat V68 every period. B2 one move ahead luck 99.5% but trails V68 (2025-now +11.0%). A1 luck 84% (only 9 FOMO moments; ETH averaged +31.7% in the 20 days after one); A2 98.5%, hurt V68 in 2017-24 |
 | V110 | overnight run 1: steady climb (55%+ up days in 30 -> buy, < 50% -> sell), close location (20-day average of where the close sits in the daily range > +0.1 -> buy, < 0 -> sell), 12-month momentum (hold while the 365-day return is positive) | none passed. Steady climb luck 92% (beat V68 only in 2021-24; +1.4% since 2025); close location 77% (+24% in 2021-24 vs hold +352%); 12-month momentum 77.5% (-73% worst fall in 2017-20, -14% since 2025; the luck test is weak for it because it is in the market most of the time) |
+| V111 | Overnight 2: calm vs BTC filter on V68 / ETH-BTC decoupling / range expansion | Calm filter luck 80%, hurts V68 (Sharpe 1.65/1.17/-0.34 vs 2.19/1.00/0.42); decoupling luck 44.5% (+82.7% since 2025 but -58% drop, Sharpe 0.47/0.24 earlier); range expansion luck 95.5%, loses to hold 2021-24 and V68 everywhere | Fails (none) |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -193,4 +194,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-19 after V110.
+Last updated 2026-12-20 after V111.
