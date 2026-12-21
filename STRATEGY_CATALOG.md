@@ -135,6 +135,7 @@ result beat 99% of the random copies.
 | V115 | Hunt round 2 (same GOOD bar; on/off filters now get the strict switch-sliding luck test): cloud, Aroon, MACD, slope, chandelier-stop, deep-bear and strong-downtrend filters on V68; ATR, EWMA, smooth-price and two-speed sizing; double trailing-stop check | none GOOD. Aroon filter 2.61 v 2.19 in 2017-20 (luck 100%) but lost 2021-24; no-strong-downtrend beat V68 every period but luck 94.5%; ATR sizing beat V68 every period, luck 100%, x1.3 neighbour failed | No GOOD rule |
 | V116 | Hunt round 3: dual-coin score (ETH+BTC average), persistent score, asymmetric band, full-trend boost, cautious vol, hysteresis, slope score, median score, risk by trend, drawdown brake, re-entry delay, euphoria trim | none GOOD. Dual-coin score beat V68 every period (2.29/1.16/0.51 v 2.19/1.00/0.42, luck 100%) but x1.3 neighbour failed; persistent/boost/median 99-99.5% but trailed V68 somewhere; brake 52.5%, euphoria trim 18.5% | No GOOD rule |
 | V117 | Hunt round 4: ETH+BTC portfolios vs V68 on ETH (split half/half, stronger score takes all, idle cash to BTC, 70/30 momentum tilt); luck slides both coins' weights together; confirmation on BTC+LTC | none GOOD. Split (2.53/1.08/0.48 v 2.19/1.00/0.42) and stronger score (2.31/1.12/0.49) beat V68 every period with luck 100% but the x1.3 neighbour failed; idle cash and tilt trailed V68 in one period | No GOOD rule |
+| V118 | Overnight 3: jump-day filter on V68 (off after 2+ moves over 3 sd in 60 days), summer doldrums filter (V68 off June-August), down-day resilience (ETH falls less than BTC on BTC's down days) | jump filter luck 65.5%, summer 59.5%, resilience 74% (+32.6% since 2025 but -81% worst drop). Filter smoke tests had low power: V68 already avoids planted losing spells | Fails (none) |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -200,4 +201,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-20 after V117.
+Last updated 2026-12-20 after V118.
