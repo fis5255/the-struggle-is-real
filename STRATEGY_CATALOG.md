@@ -145,6 +145,7 @@ result beat 99% of the random copies.
 | V125 | Overnight 8: TRIX (triple-smoothed EMA rate of change crossing its signal above 0), Know Sure Thing (weighted smoothed ROCs crossing a signal), Elder ray (buy a bear-power dip that is recovering while the 13-day EMA rises; sell when the EMA turns down) | **Elder ray PASSES robust vs holding** (luck 100%, both neighbours; Sharpe 2.12/0.94/0.48 v V68 2.19/1.00/0.43, worst drop -34% v -37%, +23.0% since 2025 v +17.2% - close to V68 but not ahead in every period). TRIX luck 100% but lost to holding 2021-24; KST 93% | Elder ray passes vs holding, not vs V68 |
 | V126 | Overnight 9: True Strength Index (crossing its signal above 0), Mass index bulge (above 27 then below 26.5, close above the 9-day EMA -> buy; below the 50-day -> sell), Ultimate oscillator (buy above 60, sell below 45) | none passed. TSI and Mass index luck 98.5%, Ultimate 97.5%, but all three lost to holding in 2021-24 and trail V68 since 2025 (TSI +6.0%, Mass -4.6%, Ultimate -2.7% v +17.1%). Mass-index smoke test had low power (rare signal) | Fails (none) |
 | V127 | Overnight 10: Chaikin money flow (20-day; buy above +0.10, sell below -0.05), Hull moving average (55-day; buy when it turns up with the close above it, sell when it turns down), force index (13-day EMA of price change x volume crossing 0 above the 50-day average) | none passed. Hull MA luck 100% and beat V68 in 2017-20 and since 2025 (2.23/0.62/0.65 v 2.19/1.00/0.42, +33.9% since 2025) but lost to holding 2021-24; force index 99.5% but lost to holding 2021-24; Chaikin 89.5% (-71% worst drop) | Fails (none) |
+| V128 | Overnight 11: Schaff trend cycle (double-stochastic MACD rising through 25 -> buy, falling through 75 -> sell), Fisher transform (turn up below 0 -> buy, turn down above 0 -> sell), ease of movement (14-day crossing 0 above the 50-day average) | none passed. Ease of movement beat holding every period with luck 100% (2.01/1.04/0.17) but both neighbours failed and it is +2.0% since 2025; Schaff 98% but -45.4% since 2025; Fisher 9.5% | Fails (none) |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -210,4 +211,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-20 after V127.
+Last updated 2026-12-20 after V128.
