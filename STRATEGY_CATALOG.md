@@ -148,6 +148,7 @@ result beat 99% of the random copies.
 | V128 | Overnight 11: Schaff trend cycle (double-stochastic MACD rising through 25 -> buy, falling through 75 -> sell), Fisher transform (turn up below 0 -> buy, turn down above 0 -> sell), ease of movement (14-day crossing 0 above the 50-day average) | none passed. Ease of movement beat holding every period with luck 100% (2.01/1.04/0.17) but both neighbours failed and it is +2.0% since 2025; Schaff 98% but -45.4% since 2025; Fisher 9.5% | Fails (none) |
 | V129 | Overnight 12: Williams alligator (lips > teeth > jaw with the close above the lips -> buy; lips under teeth -> sell), balance of power (14-day average of (close-open)/(high-low): buy above +0.10, sell below -0.05), accumulation/distribution line (above its 50-day EMA with the close above the 50-day average) | none passed. Alligator luck 100% and balance of power 99.5% but both lost to holding 2021-24 (+26.6% and +34.6% since 2025 v V68 +16.7%); A/D line 97% and lost to holding 2017-20 (-61% worst drop) | Fails (none) |
 | V130 | Overnight 13: detrended price oscillator (causal 20-day; crosses above 0 over the 100-day average -> buy, below -2% -> sell), price volume trend (crossing its 30-day EMA above the 50-day average), Klinger oscillator (34/55 volume force crossing its 13-day signal above 0) | none passed. Klinger luck 100%, worst drop only -23%, Sharpe 1.15 and +64.6% since 2025 (v V68 0.43 / +17.3%), but lost to holding 2021-24 (0.69 v 0.87) and both neighbours failed; DPO 97.5% (lost 2021-24); PVT 81% | Fails (none) |
+| V131 | Overnight 14: Elder impulse (13-day EMA and MACD histogram both rising -> buy, both falling -> sell), negative volume index (index moving only on lower-volume days, above its 255-day EMA), Qstick (20-day average of (close-open)/close: buy above +0.2%, sell below -0.1%) | none passed. Elder impulse beat holding every period with luck 99.0% but the x0.7 neighbour failed and it is -18.1% since 2025; Qstick luck 100% and +35.3% since 2025 but lost to holding 2021-24 (0.30 v 0.87); NVI 50.5% | Fails (none) |
 
 ## Since 2025 (STRESS costs, ETH -59%, BTC -53%)
 
@@ -213,4 +214,4 @@ From `since2025.py` (2026-12-17). Leaders here mostly FAILED other periods, so t
 7. **Order-book data** and **liquidation data**: no free history, so these can't be
    tested honestly yet.
 
-Last updated 2026-12-20 after V130.
+Last updated 2026-12-20 after V131.
